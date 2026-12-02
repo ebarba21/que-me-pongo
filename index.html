@@ -298,8 +298,15 @@ nav.tabs button[aria-current="page"] { color: var(--accent); }
    Determinista y explicable. Nota = puntosBase + suma de ajustes, limitada a 0–100.
    Todo lo ajustable (pesos, umbrales, textos) está en CONFIG.
    ========================================================== */
-const VERSION = 'V3.8';
+const VERSION = 'V3.9';
 const CAMBIOS = {
+  'V3.9': [
+    'Armario al día (02-12-2026): entran la sudadera con capucha beige, la cazadora negra efecto ante y los jeans rectos azul oscuro de Zara, y el vaquero gris marengo.',
+    'Fuera el jersey merino marrón (se rompió; pasa al archivo y tu historial se conserva) y el «jersey marino Tommy Hilfiger», que no existía: el Tommy Hilfiger es el polo marino, con su detalle blanco en cuello y puños.',
+    'La cazadora de ante resta con lluvia, como los derbys. El vaquero gris cuenta como gris para combinar colores.',
+    'Toques finales para la sudadera: cremallera, capucha por fuera de la cazadora y canalé sobre el cinturón.',
+    'Outfits probados 05, 12 y 16 rehechos con el jersey de punto inglés marrón; el 15 sale porque llevaba el jersey marino.'
+  ],
   'V3.8': [
     'Toques finales: cada propuesta tiene un botón «Toques finales» que abre todos los detalles para llevarla bien, agrupados: capas y trayecto, por dentro o por fuera, cuello, mangas y reloj, cinturón, pantalón y bajo, calcetín y calzado, y repaso antes de salir. Los clave van marcados.',
     'La frase de la tarjeta enseña los dos toques clave (por ejemplo, «que asome solo 1 cm de camiseta en el cuello»).',
@@ -615,7 +622,7 @@ const CONFIG = {
   },
   ajusteFormalidad: { tolerancia: 0.4, porPunto: -10, bajo: 1.5, ajusteBajo: -4 },
   lluvia: {
-    penaliza: { 'vans': [-8, 'Lluvia: la lona de las Vans se empapa'], 'zap-derby-cognac': [-6, 'Lluvia: el aspecto ante se mancha con el agua'], 'zap-derby-oscuro': [-6, 'Lluvia: el aspecto ante se mancha con el agua'] },
+    penaliza: { 'vans': [-8, 'Lluvia: la lona de las Vans se empapa'], 'zap-derby-cognac': [-6, 'Lluvia: el aspecto ante se mancha con el agua'], 'zap-derby-oscuro': [-6, 'Lluvia: el aspecto ante se mancha con el agua'], 'z-ante-negra': [-6, 'Lluvia: la cazadora de aspecto ante se mancha con el agua'] },
     favorece: { 'u-harrington': [3, 'Lluvia: el harrington aguanta la llovizna'] }
   },
   trayecto: {
@@ -664,7 +671,7 @@ const AJUSTES_BASE = {
 
 const HUECOS = [
   { k: 'base', label: 'Base' },
-  { k: 'capa', label: 'Capa', opcional: true, sin: 'Sin jersey' },
+  { k: 'capa', label: 'Capa', opcional: true, sin: 'Sin jersey ni sudadera' },
   { k: 'exterior', label: 'Exterior', opcional: true, sin: 'Sin cazadora' },
   { k: 'pantalon', label: 'Pantalón' },
   { k: 'calzado', label: 'Calzado' },
@@ -673,7 +680,7 @@ const HUECOS = [
 ];
 const TIPOS = {
   base: ['polo', 'polo-punto', 'camiseta', 'camisa'],
-  capa: ['jersey'],
+  capa: ['jersey', 'sudadera'],
   exterior: ['cazadora', 'abrigo'],
   pantalon: ['chino', 'vaquero'],
   calzado: ['zapatilla', 'derby'],
@@ -692,7 +699,7 @@ function P(id, nombre, hueco, tipo, familia, hex, F, A, extra) {
 const OCT_ABR = [10, 11, 12, 1, 2, 3, 4], MAR_OCT = [3, 4, 5, 6, 7, 8, 9, 10];
 const INVENTARIO_BASE = [
   P('polo-negro', 'Polo negro', 'base', 'polo', 'negro', '#1c1c1f', 3, 1, { manga: 'corta', material: 'Piqué' }),
-  P('polo-marino', 'Polo marino', 'base', 'polo', 'marino', '#283452', 3, 1, { manga: 'corta', material: 'Piqué' }),
+  P('polo-marino', 'Polo marino Tommy Hilfiger', 'base', 'polo', 'marino', '#283452', 3, 1, { manga: 'corta', material: 'Piqué', tienda: 'Tommy Hilfiger', notas: 'Detalle blanco en cuello y puños' }),
   P('polo-verde', 'Polo verde oliva', 'base', 'polo', 'verde', '#5a5d3c', 3, 1, { manga: 'corta', material: 'Punto', notas: 'Verde oliva' }),
   P('z-tostado', 'Polo punto tostado', 'base', 'polo-punto', 'marrón', '#a77c57', 4, 1, { manga: 'corta', material: '90% algodón, 10% seda', cuidados: 'Lavado delicado', tienda: 'Zara', ref: '6674/445', compra: '2026-10-21' }),
   P('z-celeste', 'Polo punto ligero celeste', 'base', 'polo-punto', 'azul cielo', '#9fc4e2', 4, 1, { manga: 'corta', temporadas: MAR_OCT, material: '73% algodón, 17% lino, 10% seda', notas: 'Arruga algo', tienda: 'Zara', ref: '0077/303', compra: '2026-10-21' }),
@@ -702,17 +709,19 @@ const INVENTARIO_BASE = [
   P('camisa-celeste', 'Camisa azul claro', 'base', 'camisa', 'azul cielo', '#bcd3ea', 5, 1, { manga: 'larga', notas: 'Siempre por dentro' }),
   P('jer-negro', 'Jersey negro', 'capa', 'jersey', 'negro', '#222225', 4, 2),
   P('jer-gris', 'Jersey gris', 'capa', 'jersey', 'gris', '#7d8186', 4, 2),
-  P('jer-marino', 'Jersey marino Tommy Hilfiger', 'capa', 'jersey', 'marino', '#1e2640', 4, 2, { tienda: 'Tommy Hilfiger', notas: '95% marino · detalle blanco en cuello y puños' }),
   P('u-merino-rojo', 'Jersey merino rojo', 'capa', 'jersey', 'granate', '#8c1626', 4, 2, { temporadas: OCT_ABR, material: '100% merino extrafino', cuidados: 'Lavar a 40 °C como máximo · sin secadora', tienda: 'Uniqlo', ref: 'E450535-000 col.17', notas: 'Cuello redondo · rojo intenso, entre granate y rojo: usa las reglas del granate', compra: '2026-10-21' }),
-  P('u-merino-marron', 'Jersey merino marrón oscuro', 'capa', 'jersey', 'marrón', '#4a3528', 4, 2, { temporadas: OCT_ABR, material: '100% merino extrafino', cuidados: 'Lavar a 40 °C como máximo · sin secadora', tienda: 'Uniqlo', ref: 'E450535-000 col.38', notas: 'Cuello redondo', compra: '2026-10-21' }),
-  P('z-ingles-marron', 'Jersey punto inglés marrón', 'capa', 'jersey', 'marrón', '#4e3e35', 3, 2, { temporadas: OCT_ABR, material: '100% algodón, punto inglés', tienda: 'Zara', ref: '3284/341/724', notas: 'Regular fit · cuello redondo · marrón vigoré · casi el mismo color que el merino marrón: el merino es el de los días de reunión', compra: '2026-11-01' }),
+  P('z-ingles-marron', 'Jersey punto inglés marrón', 'capa', 'jersey', 'marrón', '#4e3e35', 3, 2, { temporadas: OCT_ABR, material: '100% algodón, punto inglés', tienda: 'Zara', ref: '3284/341/724', notas: 'Regular fit · cuello redondo · marrón vigoré', compra: '2026-11-01' }),
+  P('z-sudadera-beige', 'Sudadera capucha beige', 'capa', 'sudadera', 'beige', '#ddd3c7', 2, 2, { temporadas: OCT_ABR, material: '100% poliéster, rib cepillado (punto)', tienda: 'Zara', ref: '1437/399/741', notas: 'Capucha y cremallera · relaxed fit · bolsillos canguro · se quita fácil en el trayecto', compra: '2026-12-01' }),
   P('caz-beige', 'Cazadora beige', 'exterior', 'cazadora', 'beige', '#c9b48f', 3, 2),
   P('u-harrington', 'Harrington azul marino', 'exterior', 'cazadora', 'marino', '#232e44', 3, 2, { material: '50% algodón, 50% poliéster', cuidados: 'Lavar a mano en frío', tienda: 'Uniqlo', ref: 'E484610-000 col.69', notas: 'Corte relax · aguanta llovizna', compra: '2026-10-21' }),
+  P('z-ante-negra', 'Cazadora negra efecto ante', 'exterior', 'cazadora', 'negro', '#1d1c1d', 3, 2, { material: 'Poliéster, aspecto ante', cuidados: 'Evitar la lluvia', tienda: 'Zara', ref: '8281/111/800', notas: 'Regular fit · cuello solapa · cremallera · puños con botón · forrada · talla L', compra: '2026-12-01' }),
   P('ch-negro', 'Chinos negros', 'pantalon', 'chino', 'negro', '#1f1f22', 4, 0, { corte: 'recto' }),
   P('ch-gris', 'Chinos grises', 'pantalon', 'chino', 'gris', '#8a8d90', 4, 0, { corte: 'recto' }),
   P('ch-marino', 'Chinos azul marino', 'pantalon', 'chino', 'marino', '#27324a', 4, 0, { corte: 'recto' }),
   P('ch-beige', 'Chinos beige/crema', 'pantalon', 'chino', 'beige', '#dccaa9', 4, 0, { corte: 'recto' }),
   P('vaqueros', 'Vaqueros azules', 'pantalon', 'vaquero', 'vaquero', '#4c6a90', 2, 0),
+  P('z-jeans-recto', 'Jeans rectos azul oscuro', 'pantalon', 'vaquero', 'vaquero', '#3e5676', 2, 0, { corte: 'recto', material: '100% algodón, denim rígido', tienda: 'Zara', ref: '0774/360/407', notas: 'Straight fit · tiro medio · talla 40 · más oscuros que los vaqueros azules', compra: '2026-12-01' }),
+  P('vaq-gris', 'Vaquero gris marengo', 'pantalon', 'vaquero', 'gris', '#55534e', 2, 0, { corte: 'recto', material: 'Denim lavado', notas: 'Cinco bolsillos · pierna algo holgada · cuenta como gris para el color', compra: '2026-12-02' }),
   P('mr530', 'New Balance MR530 beige', 'calzado', 'zapatilla', 'beige', '#d8ccb5', 2, 0),
   P('u740', 'New Balance U740 blancas/grises', 'calzado', 'zapatilla', 'blanco', '#ebebe8', 2, 0, { hex2: '#a9adb2', notas: 'Zapatilla comodín' }),
   P('vans', 'Vans negras/blancas', 'calzado', 'zapatilla', 'negro', '#1b1b1d', 1, 0, { hex2: '#f4f4f2', material: 'Lona', notas: 'Lona · valen cualquier día' }),
@@ -739,7 +748,7 @@ const CINTURON_MARRON_CON_ZAPATILLA = ['beige', 'vaquero'];
 function cinturonEsperado(calz, pant) {
   if (calz.cinturon && CINTURONES[calz.cinturon]) return { c: calz.cinturon, por: 'repite el talón marrón de la zapatilla' };
   if (calz.tipo === 'derby') return { c: 'marron', por: 'mismo cuero que el zapato marrón' };
-  return CINTURON_MARRON_CON_ZAPATILLA.includes(fam(pant)) ? { c: 'marron', por: `con ${pant.tipo === 'vaquero' ? 'vaquero' : 'chino ' + fam(pant)} el negro queda duro` } : { c: 'negro', por: `con chino ${fam(pant)} y zapatilla` };
+  return CINTURON_MARRON_CON_ZAPATILLA.includes(fam(pant)) ? { c: 'marron', por: `con ${pant.tipo === 'vaquero' ? 'vaquero' : 'chino ' + fam(pant)} el negro queda duro` } : { c: 'negro', por: `con ${pant.tipo === 'vaquero' ? 'vaquero' : 'chino'} ${fam(pant)} y zapatilla` };
 }
 function cinturonPara(calz, pant) { return CINTURONES[cinturonEsperado(calz, pant).c]; }
 // Familia del cinturón: «marron» o «negro» (otros colores, por su familia)
@@ -754,7 +763,7 @@ function reglaCinturon(cint, calz, pant) {
 const CINTURONES_TEXTO = 'Marrón de ante, ancho, hebilla plateada (Pier One PI952D048-O11) · negro de piel granulada, de vestir (Pier One PI954D01Z-Q11)';
 
 /* Correcciones de datos por versión: se aplican una vez a lo guardado en el iPhone */
-const DATOS_V = 6;
+const DATOS_V = 7;
 const CORRECCIONES = {
   2: {
     renombrar: { 'jer-blancomarino': 'jer-marino' },
@@ -772,7 +781,10 @@ const CORRECCIONES = {
   // V3.5 (01-11-2026): altas del inventario; el polo marrón oscuro devuelto pasa al archivo (el historial se conserva)
   5: { altas: ['z-ingles-marron', 'zap-negra', 'zap-blanca', 'zap-crudo'], archivar: ['z-marron'] },
   // V3.7 (02-11-2026): los cinturones pasan a ser prendas del armario; las Vans dejan de ser «solo casual»
-  6: { altas: ['cint-marron', 'cint-negro'], campos: { 'vans': ['notas'] } }
+  6: { altas: ['cint-marron', 'cint-negro'], campos: { 'vans': ['notas'] } },
+  // V3.9 (02-12-2026): altas; el merino marrón (roto) al archivo; el jersey marino no existía (el Tommy Hilfiger es el polo)
+  7: { altas: ['z-sudadera-beige', 'z-ante-negra', 'z-jeans-recto', 'vaq-gris'], archivar: ['u-merino-marron'], eliminar: ['jer-marino'],
+       campos: { 'polo-marino': ['nombre', 'tienda', 'notas'], 'z-ingles-marron': ['notas'] } }
 };
 
 /* Apartado 8 · Outfits probados */
@@ -781,18 +793,17 @@ const OUTFITS_PROBADOS = [
   ['02', 'Cielo y gris', 'z-celeste', null, 'u-harrington', 'ch-gris', 'u740', 'calc-gris', 'Business casual'],
   ['03', 'Café con leche', 'camisa-celeste', 'z-ingles-marron', null, 'ch-beige', 'zap-derby-cognac', 'calc-gris', 'Business casual'],
   ['04', 'Granate de lunes', 'u-supima', 'u-merino-rojo', null, 'ch-gris', 'zap-derby-oscuro', 'calc-gris', 'Business casual'],
-  ['05', 'Marrón y marino', 'z-celeste', 'u-merino-marron', null, 'ch-marino', 'zap-derby-cognac', 'calc-negro', 'Business casual'],
+  ['05', 'Marrón y marino', 'z-celeste', 'z-ingles-marron', null, 'ch-marino', 'zap-derby-cognac', 'calc-negro', 'Business casual'],
   ['06', 'Viernes limpio', 'u-supima', null, 'u-harrington', 'vaqueros', 'vans', 'calc-blanco', 'Casual'],
   ['07', 'Verde y beige', 'polo-verde', null, null, 'ch-beige', 'zap-derby-oscuro', 'calc-gris', 'Smart casual'],
   ['08', 'Negro suavizado', 'polo-negro', null, 'caz-beige', 'ch-gris', 'u740', 'calc-gris', 'Smart casual'],
   ['09', 'Marino de siempre', 'polo-marino', null, null, 'ch-beige', 'zap-derby-oscuro', 'calc-gris', 'Smart casual'],
   ['10', 'Camisa y jersey', 'camisa-celeste', 'jer-gris', null, 'ch-marino', 'zap-derby-cognac', 'calc-negro', 'Business casual'],
   ['11', 'Granate y beige', 'camisa-blanca', 'u-merino-rojo', null, 'ch-beige', 'zap-derby-oscuro', 'calc-gris', 'Business casual'],
-  ['12', 'Tonal marrón', 'z-tostado', 'u-merino-marron', null, 'ch-beige', 'mr530', 'calc-gris', 'Smart casual'],
+  ['12', 'Tonal marrón', 'u-supima', 'z-ingles-marron', null, 'ch-beige', 'mr530', 'calc-gris', 'Smart casual'],
   ['13', 'Celeste y beige', 'z-celeste', null, 'u-harrington', 'ch-beige', 'zap-derby-cognac', 'calc-gris', 'Business casual'],
   ['14', 'Marrón y gris', 'u-supima', 'z-ingles-marron', 'u-harrington', 'ch-gris', 'zap-blanca', 'calc-gris', 'Smart casual'],
-  ['15', 'Marino de oficina', 'camisa-blanca', 'jer-marino', null, 'ch-gris', 'zap-derby-cognac', 'calc-gris', 'Business casual'],
-  ['16', 'Merino casual', 'u-supima', 'u-merino-marron', null, 'vaqueros', 'zap-derby-oscuro', 'calc-gris', 'Casual'],
+  ['16', 'Merino casual', 'u-supima', 'z-ingles-marron', null, 'vaqueros', 'zap-derby-oscuro', 'calc-gris', 'Casual'],
   ['17', 'Blanco y negro', 'cam-negra', null, 'caz-beige', 'vaqueros', 'vans', 'calc-blanco', 'Casual'],
   ['18', 'Rojo y gris', 'camisa-blanca', 'u-merino-rojo', null, 'ch-gris', 'zap-derby-oscuro', 'calc-gris', 'Business casual']
 ].map(r => ({ n: r[0], nombre: r[1], o: { base: r[2], capa: r[3], exterior: r[4], pantalon: r[5], calzado: r[6], calcetin: r[7] }, ocasion: r[8] }));
@@ -860,9 +871,10 @@ function enMes(p, mes) { return !p.temporadas || !p.temporadas.length || p.tempo
 // Clase de textura: punto (jersey, polo de punto), piqué, popelín, algodón, sarga, denim, ante, zapatilla…
 function textura(p) {
   const mat = (p.material || '').toLowerCase();
-  if (p.tipo === 'jersey' || p.tipo === 'polo-punto' || mat.includes('punto')) return 'punto';
+  if (p.tipo === 'jersey' || p.tipo === 'sudadera' || p.tipo === 'polo-punto' || mat.includes('punto')) return 'punto';
   if (mat.includes('piqué') || mat.includes('pique')) return 'piqué';
   if (p.tipo === 'derby') return /ante/.test(mat) || !mat.includes('sint') ? 'ante' : 'liso';
+  if (/ante/.test(mat)) return 'ante';
   return { camisa: 'popelín', camiseta: 'algodón', polo: 'piqué', chino: 'sarga', vaquero: 'denim', cazadora: 'algodón', abrigo: 'lana', zapatilla: 'zapatilla' }[p.tipo] || p.tipo;
 }
 // Contraste de textura fuerte: el punto frente a un tejido plano (sarga, denim)
@@ -1557,6 +1569,8 @@ function toquesFinales(o, M, ctx, opc) {
   const chino = !arriba && pant.tipo === 'chino', vaquero = !arriba && pant.tipo === 'vaquero';
   const llueve = t && t.lluvia != null && t.lluvia >= u.lluvia;
   const mangaCorta = (base.manga || (esCamisa ? 'larga' : 'corta')) === 'corta';
+  const esSud = !!capa && capa.tipo === 'sudadera', elCapa = esSud ? 'la sudadera' : 'el jersey', delCapa = esSud ? 'de la sudadera' : 'del jersey';
+  const anteExt = ext && /ante/i.test(ext.material || '');
 
   // Cinturón: el del outfit; si no lo hay (Probador), el que toca según el apartado 4
   const cint = o.cinturon && M[o.cinturon];
@@ -1566,13 +1580,15 @@ function toquesFinales(o, M, ctx, opc) {
 
   /* Capas y trayecto */
   if (!arriba && t && t.ts != null && t.tmax != null && Math.abs(t.tmax - t.ts) > u.difTrayecto && (capa || ext)) {
-    const quita = ext ? 'la cazadora' : 'el jersey';
+    const quita = ext ? 'la cazadora' : elCapa;
     add('trayecto', 1, `Sales de Manresa a ${Math.round(t.ts)} °C y en Barcelona llegas a ${Math.round(t.tmax)} °C: al llegar, quítate primero ${quita}. Lo que queda debajo combina solo.`,
       `${quita.replace('la ', '').replace('el ', '')} fuera al llegar a Barcelona`);
   }
   if (ext) {
     add('trayecto', 3, `${ext.nombre}: abierta o cerrada hasta la mitad y con el cuello bajado. Su largo bueno es a la cadera, tapando el cinturón.`);
-    if (capa) add('trayecto', 3, 'El jersey no debe asomar más de un dedo por el bajo de la cazadora; si asoma más, tira del jersey hacia abajo para que quede liso y parejo.');
+    if (capa && esSud) add('trayecto', 2, 'Capucha de la sudadera por fuera de la cazadora, extendida sobre la espalda y sin hacer bola en el cuello. El bajo de la sudadera, como mucho un dedo por debajo de la cazadora.', 'capucha por fuera de la cazadora');
+    else if (capa) add('trayecto', 3, 'El jersey no debe asomar más de un dedo por el bajo de la cazadora; si asoma más, tira del jersey hacia abajo para que quede liso y parejo.');
+    if (llueve && anteExt) add('trayecto', 2, `Hoy llueve: ${ext.nombre.toLowerCase()} tiene aspecto ante y se mancha con el agua. Si puedes, mejor la Harrington.`, 'ojo con la lluvia y la cazadora de ante');
     if (llueve && /harrington/i.test(ext.nombre)) add('trayecto', 2, 'Hoy llueve: cierra la Harrington y súbete el cuello para el trayecto; en la oficina, vuelve a bajarlo.', 'Harrington cerrada si llueve');
   }
 
@@ -1581,7 +1597,7 @@ function toquesFinales(o, M, ctx, opc) {
     add('dentro', 1, capa ? 'Camisa por dentro aunque lleves jersey: así no hace bulto en la cintura ni asoma por el bajo.' : 'Camisa siempre por dentro. Pellizca los costados hacia atrás al meterla para que no haga globo en la cintura.', 'camisa por dentro');
     if (!capa) add('dentro', 3, 'Alinea la tapeta de la camisa, la hebilla y la bragueta en una sola línea vertical.');
   } else if (capa) {
-    add('dentro', 2, esCamiseta ? 'Camiseta por dentro del pantalón: que no asome por el bajo del jersey.' : `${base.nombre} por dentro del pantalón, o bien estirado: que no asome por el bajo del jersey ni haga bulto.`,
+    add('dentro', 2, esCamiseta ? `Camiseta por dentro del pantalón: que no asome por el bajo ${delCapa}.` : `${base.nombre} por dentro del pantalón, o bien estirado: que no asome por el bajo ${delCapa} ni haga bulto.`,
       esCamiseta ? 'camiseta por dentro' : null);
   } else if (esPolo) {
     add('dentro', 1, `${base.nombre} por fuera si el bajo queda a la altura de media bragueta. Si la tapa entera, por dentro y con el cinturón a la vista.`,
@@ -1589,12 +1605,19 @@ function toquesFinales(o, M, ctx, opc) {
   } else if (esCamiseta) {
     add('dentro', 2, 'Camiseta por fuera, con el bajo a la altura de media bragueta. Nada de meterla a medias.', 'camiseta por fuera');
   }
-  if (capa && !arriba) add('dentro', 2, 'Jersey siempre por fuera, con el bajo justo sobre el cinturón; si hace bolsa, estíralo para que el canalé del bajo quede ceñido.', 'jersey por fuera, sobre el cinturón');
+  if (capa && !arriba && esSud) add('dentro', 2, 'Sudadera por fuera, con el canalé del bajo sobre el cinturón: que no pase de la cadera ni haga bolsa.', 'sudadera por fuera, sobre el cinturón');
+  else if (capa && !arriba) add('dentro', 2, 'Jersey siempre por fuera, con el bajo justo sobre el cinturón; si hace bolsa, estíralo para que el canalé del bajo quede ceñido.', 'jersey por fuera, sobre el cinturón');
 
   /* Cuello */
-  if (capa && esCamiseta) add('cuello', 1, 'Que asome solo 1 cm de cuello de camiseta por encima del jersey, igual por delante que por detrás. Si asoma más, tira de la camiseta hacia abajo.', 'que asome solo 1 cm de camiseta en el cuello');
-  if (capa && esCamisa) add('cuello', 1, 'Cuello de la camisa por fuera del jersey: puntas planas y simétricas sobre el punto, botón de arriba desabrochado.', 'cuello de la camisa por fuera del jersey');
-  if (capa && esPolo) add('cuello', 1, `Cuello del polo por fuera del jersey, con las puntas planas. Abrocha la tapeta para que no se vea por el escote.${bt === 'polo-punto' ? ' Su cuello es blando: dale vapor para que no se doble bajo el jersey.' : ''}`, 'cuello del polo por fuera del jersey');
+  if (esSud) {
+    if (esCamiseta) add('cuello', 1, 'Cremallera abierta hasta medio pecho o del todo, con la camiseta lisa y bien estirada debajo. Si la cierras entera, que no asome el cuello de la camiseta.', 'cremallera abierta, camiseta lisa debajo');
+    else if (esCamisa) add('cuello', 1, 'Cremallera abierta y cuello de la camisa por fuera, plano sobre la capucha, con el botón de arriba desabrochado.', 'cuello de la camisa por fuera de la sudadera');
+    else if (esPolo) add('cuello', 1, 'Cremallera abierta y cuello del polo por fuera, plano sobre la capucha.', 'cuello del polo por fuera de la sudadera');
+    add('cuello', 3, 'La capucha, extendida y plana por detrás: que no se doble ni quede de lado.');
+  }
+  else if (capa && esCamiseta) add('cuello', 1, 'Que asome solo 1 cm de cuello de camiseta por encima del jersey, igual por delante que por detrás. Si asoma más, tira de la camiseta hacia abajo.', 'que asome solo 1 cm de camiseta en el cuello');
+  if (capa && !esSud && esCamisa) add('cuello', 1, 'Cuello de la camisa por fuera del jersey: puntas planas y simétricas sobre el punto, botón de arriba desabrochado.', 'cuello de la camisa por fuera del jersey');
+  if (capa && !esSud && esPolo) add('cuello', 1, `Cuello del polo por fuera del jersey, con las puntas planas. Abrocha la tapeta para que no se vea por el escote.${bt === 'polo-punto' ? ' Su cuello es blando: dale vapor para que no se doble bajo el jersey.' : ''}`, 'cuello del polo por fuera del jersey');
   if (!capa && esCamisa) add('cuello', 2, 'Primer botón desabrochado (dos como mucho). Cuello planchado y sin doblarse hacia dentro.', 'primer botón abierto');
   if (!capa && esPolo) add('cuello', 2, 'Primer botón abierto, cuello bajado y simétrico, nunca levantado.', 'cuello bajado, primer botón abierto');
   if (!capa && esCamiseta) add('cuello', 3, 'El cuello de la camiseta debe quedar pegado a la base del cuello. Si el canalé está dado de sí, cambia de camiseta.');
@@ -1606,9 +1629,11 @@ function toquesFinales(o, M, ctx, opc) {
     if (t && t.tmax != null && t.tmax >= 20) add('mangas', 2, `Con ${Math.round(t.tmax)} °C en Barcelona, arremángate: dos vueltas del ancho del puño, hasta justo debajo del codo. Queda relajado y deja el reloj a la vista.`, 'mangas arremangadas bajo el codo');
     else add('mangas', 3, 'Puños abrochados. Si llevas reloj, que el puño lo tape a medias; si no cabe, arremanga dos vueltas.');
   }
-  if (capa && esCamisa) add('mangas', 2, 'Que asome 1 cm de puño de camisa por la manga del jersey.', '1 cm de puño bajo la manga');
+  if (capa && esCamisa) add('mangas', 2, `Que asome 1 cm de puño de camisa por la manga ${delCapa}.`, '1 cm de puño bajo la manga');
+  if (!capa && /detalle blanco/i.test(base.notas || '')) add('mangas', 2, `Deja a la vista el detalle blanco del cuello y los puños ${esPolo ? 'del polo' : ''}: cuello bajado y mangas sin remangar.`.replace(' :', ':'), 'detalle blanco del cuello a la vista');
   if (capa && /ribete|detalle blanco/i.test(capa.notas || '')) add('mangas', 2, 'Deja a la vista el detalle blanco de los puños del jersey: no subas las mangas.');
   else if (capa && /punto inglés|punto ingles/i.test((capa.material || '') + (capa.nombre || ''))) add('mangas', 3, 'Mangas del punto inglés sobre la muñeca: si las subes mucho se dan de sí.');
+  else if (esSud) add('mangas', 3, 'Puños de canalé de la sudadera en la muñeca. Para ver el reloj, súbelos un dedo; nunca hasta el codo, se dan de sí.');
   else if (capa && !esCamisa) add('mangas', 3, 'En la oficina puedes subir las mangas del jersey dos dedos por encima de la muñeca para dejar ver el reloj, nunca hasta el codo.');
   if (!arriba) {
     const foco = [base, capa, ext, pant].filter(Boolean).find(p => Cp(p) >= CFG.color.saturado);
@@ -1623,7 +1648,7 @@ function toquesFinales(o, M, ctx, opc) {
     const Cn = cintNombre.charAt(0).toUpperCase() + cintNombre.slice(1);
     if (visible) add('cinturon', 2, `${Cn}${porQue}. Hebilla centrada y punta hasta la primera trabilla; ajústalo sin que frunza el pantalón.`, null);
     else if (!capa && esCamiseta) add('cinturon', 3, `Aunque la camiseta lo tape, lleva el ${cintNombre}${porQue}: se ve al moverte.`);
-    else add('cinturon', 3, `Aunque no se vea, lleva el ${cintNombre}${porQue}: asoma al sentarte o al quitarte el jersey.`);
+    else add('cinturon', 3, `Aunque no se vea, lleva el ${cintNombre}${porQue}: asoma al sentarte o al quitarte ${capa ? elCapa : 'el jersey'}.`);
   }
 
   /* Pantalón y bajo */
@@ -1656,6 +1681,8 @@ function toquesFinales(o, M, ctx, opc) {
   if (esCamisa) add('antes', 3, capa ? 'Con jersey solo se ven cuello y puños de la camisa: plánchalos bien.' : 'Camisa planchada, sobre todo cuello, tapeta y puños.');
   const merino = [capa].filter(Boolean).find(p => /merino/i.test(p.material || ''));
   if (merino) add('antes', 3, 'Revisa que el merino no tenga bolitas en axilas y costados; si las tiene, quitapelusas.');
+  if (esSud) add('antes', 3, 'Revisa que el canalé de la sudadera no tenga bolitas en costados y puños; si las tiene, quitapelusas.');
+  if (anteExt) add('antes', 3, `${ext.nombre}: cepíllala en una sola dirección antes de salir para que el aspecto ante quede uniforme.`);
   if ([base, capa, ext, pant].filter(Boolean).some(p => Lp(p) < 0.3)) add('antes', 3, 'Rodillo quitapelusas a lo oscuro: en negro y marino se ve todo.');
 
   let lista = r;
@@ -1738,6 +1765,14 @@ function corregirDatos(r) {
       campos.forEach(k => { p[k] = clonar(b[k]); });
     }
     for (const id of c.altas || []) if (!get(id) && base[id]) r.prendas.push(clonar(base[id]));
+    // Prendas que nunca existieron: fuera del armario, de los favoritos, del probador y del historial
+    for (const id of c.eliminar || []) {
+      const p = get(id); if (!p) continue;
+      r.prendas = r.prendas.filter(x => x !== p);
+      r.favoritos = r.favoritos.filter(f => !Object.values(f.o).includes(id));
+      r.usos.forEach(u => { u.ids = u.ids.filter(x => x !== id); if (u.o) for (const k of Object.keys(u.o)) if (u.o[k] === id) u.o[k] = null; });
+      if (r.probador && Object.values(r.probador).includes(id)) r.probador = clonar(OUTFITS_PROBADOS[1].o);
+    }
     for (const id of c.archivar || []) {
       const p = get(id); if (!p) continue;
       p.archivada = true; p.disponible = false;
@@ -1755,7 +1790,10 @@ const PRENDAS_TEST = [
   P('t-calc-marron', 'Calcetines marrón', 'calcetin', 'calcetin', 'marrón', '#4b3426', null, 0),
   // Devuelto el 01-11-2026: se queda para los casos del informe que lo usan
   P('z-marron', 'Polo punto marrón oscuro', 'base', 'polo-punto', 'marrón', '#4f3627', 4, 1, { manga: 'corta', material: '90% algodón, 10% seda', cuidados: 'Lavado delicado', tienda: 'Zara', ref: '6674/445', compra: '2026-10-21' }),
-  P('t-polo-gris', 'Polo piqué gris', 'base', 'polo', 'gris', '#9a9da1', 3, 1, { manga: 'corta', material: 'Piqué' })
+  P('t-polo-gris', 'Polo piqué gris', 'base', 'polo', 'gris', '#9a9da1', 3, 1, { manga: 'corta', material: 'Piqué' }),
+  // Fuera del armario el 01-12-2026 (merino roto; el jersey marino no existía): se quedan para los casos del informe
+  P('u-merino-marron', 'Jersey merino marrón oscuro', 'capa', 'jersey', 'marrón', '#4a3528', 4, 2, { temporadas: OCT_ABR, material: '100% merino extrafino', cuidados: 'Lavar a 40 °C como máximo · sin secadora', tienda: 'Uniqlo', ref: 'E450535-000 col.38', notas: 'Cuello redondo', compra: '2026-10-21' }),
+  P('jer-marino', 'Jersey marino Tommy Hilfiger', 'capa', 'jersey', 'marino', '#1e2640', 4, 2, { tienda: 'Tommy Hilfiger', notas: '95% marino · detalle blanco en cuello y puños' })
 ];
 function runTests(silencioso) {
   const guardado = CFG; CFG = CONFIG; PARES = construirPares(CFG);
@@ -1817,8 +1855,8 @@ function runTests(silencioso) {
     // 2. Fallos reales de Eric (21-10-2026)
     const e1 = evaluar(o6('polo-verde', 'jer-gris', 'caz-beige', 'ch-marino', 'zap-derby-cognac', 'calc-negro'), M);
     ok('Eric 1: polo oliva + jersey gris + cazadora beige + chino marino → «No pega»', e1.nota < 65, `${e1.nota} · ${e1.notas.filter(n => n.ajuste < 0).slice(0, 3).map(n => n.texto).join(' / ')}`);
-    const e2 = evaluar(o6('polo-verde', 'u-merino-marron', 'caz-beige', 'ch-marino', 'zap-derby-cognac', 'calc-negro'), M);
-    ok('Eric 2: polo oliva + merino marrón + cazadora beige + chino marino → «No pega»', e2.nota < 65, `${e2.nota} · ${e2.notas.filter(n => n.ajuste < 0).slice(0, 3).map(n => n.texto).join(' / ')}`);
+    const e2 = evaluar(o6('polo-verde', 'z-ingles-marron', 'caz-beige', 'ch-marino', 'zap-derby-cognac', 'calc-negro'), M);
+    ok('Eric 2: polo oliva + jersey marrón + cazadora beige + chino marino → «No pega»', e2.nota < 65, `${e2.nota} · ${e2.notas.filter(n => n.ajuste < 0).slice(0, 3).map(n => n.texto).join(' / ')}`);
     const e3 = evaluar(o6('polo-verde', null, null, 'ch-marino', 'zap-derby-oscuro', 'calc-negro'), M);
     ok('Eric 3 (foto): polo oliva + chino marino + derby oscuro → «Pega con matices» o menos (plano)', e3.nota < 80, `${e3.nota} · ${e3.veredicto}`);
 
@@ -1852,7 +1890,7 @@ function runTests(silencioso) {
     ok('Ninguna combinación propuesta incumple una regla obligatoria', violaciones === 0, `${total} combinaciones en 12 escenarios`);
     ok('Las 3 propuestas de HOY tienen estilo ≥ 80 en todos los escenarios', minTop >= 80, `mínimo: ${minTop}`);
     const rr = proponer(clonar(INVENTARIO_BASE), { tiempo: { ts: 12, tmax: 20, lluvia: 0 }, tipoDia: 'reunion', mes: 10 }, 3);
-    ok('Reunión: ni zapatillas, ni vaqueros, ni camiseta sola', rr.lista.length > 0 && rr.lista.every(x => M[x.o.calzado].tipo !== 'zapatilla' && x.o.pantalon !== 'vaqueros' && !(M[x.o.base].tipo === 'camiseta' && !x.o.capa)));
+    ok('Reunión: ni zapatillas, ni vaqueros, ni camiseta sola', rr.lista.length > 0 && rr.lista.every(x => M[x.o.calzado].tipo !== 'zapatilla' && M[x.o.pantalon].tipo !== 'vaquero' && !(M[x.o.base].tipo === 'camiseta' && !x.o.capa)));
     const rn = proponer(clonar(INVENTARIO_BASE), { tiempo: { ts: 17, tmax: 22, lluvia: 0 }, tipoDia: 'normal', mes: 10 }, 3);
     const rnTodas = generar(clonar(INVENTARIO_BASE), { tiempo: { ts: 22, tmax: 26, lluvia: 0 }, tipoDia: 'normal', mes: 10 });
     ok('Día normal: las Vans y la camiseta sola están permitidas', rnTodas.some(x => x.o.calzado === 'vans') && rnTodas.some(x => M[x.o.base].tipo === 'camiseta' && !x.o.capa));
@@ -2015,6 +2053,33 @@ function runTests(silencioso) {
       v5.prendas.find(p => p.id === 'vans').notas = 'Solo casual';
       const m6 = corregirDatos(v5), Mm6 = mapa(m6.prendas);
       ok('Migración a la V3.7: entran los dos cinturones y las Vans dejan de ser «solo casual»', m6.datosV === DATOS_V && Mm6['cint-marron'] && Mm6['cint-negro'] && !/Solo casual/.test(Mm6['vans'].notas));
+      // 9. V3.9 · Armario al 02-12-2026
+      const ids9 = INVENTARIO_BASE.map(p => p.id), M9 = mapa(clonar(INVENTARIO_BASE));
+      ok('Inventario 02-12: altas presentes, merino marrón y jersey marino fuera del armario base',
+        ['z-sudadera-beige', 'z-ante-negra', 'z-jeans-recto', 'vaq-gris'].every(id => ids9.includes(id)) && !ids9.includes('u-merino-marron') && !ids9.includes('jer-marino'));
+      ok('El Tommy Hilfiger es el polo marino, con detalle blanco', /Tommy/.test(M9['polo-marino'].nombre) && /detalle blanco/i.test(M9['polo-marino'].notas));
+      ok('Vaquero gris: cuenta como gris; jeans rectos: más oscuros que los vaqueros azules', fam(M9['vaq-gris']) === 'gris' && Lp(M9['z-jeans-recto']) < Lp(M9['vaqueros']) - 0.04);
+      {
+        const viejo = clonar(INVENTARIO_BASE).filter(p => !['z-sudadera-beige', 'z-ante-negra', 'z-jeans-recto', 'vaq-gris'].includes(p.id))
+          .concat(clonar(PRENDAS_TEST.filter(p => p.id === 'u-merino-marron' || p.id === 'jer-marino')));
+        const est = { prendas: viejo, favoritos: [{ id: 'f1', nombre: 'TH', o: o6('camisa-blanca', 'jer-marino', null, 'ch-gris', 'zap-derby-cognac', 'calc-gris') }, { id: 'f2', nombre: 'ok', o: clonar(OUTFITS_PROBADOS[0].o) }],
+          usos: [{ fecha: '2026-11-20', tipoDia: 'normal', ids: ['u-supima', 'u-merino-marron', 'vaqueros'], o: o6('u-supima', 'u-merino-marron', null, 'vaqueros', 'zap-derby-oscuro', 'calc-gris') },
+                 { fecha: '2026-11-21', tipoDia: 'normal', ids: ['camisa-blanca', 'jer-marino', 'ch-gris'], o: o6('camisa-blanca', 'jer-marino', null, 'ch-gris', 'zap-derby-cognac', 'calc-gris') }],
+          ajustes: clonar(AJUSTES_BASE), probador: o6('camisa-blanca', 'jer-marino', null, 'ch-gris', 'zap-derby-cognac', 'calc-gris'), datosV: 6 };
+        const m7 = corregirDatos(est), Mm7 = mapa(m7.prendas);
+        ok('Migración V3.8 → V3.9: altas, merino archivado con historial, jersey marino eliminado de todo',
+          m7.datosV === DATOS_V && ['z-sudadera-beige', 'z-ante-negra', 'z-jeans-recto', 'vaq-gris'].every(id => Mm7[id] && Mm7[id].disponible) &&
+          Mm7['u-merino-marron'].archivada && !Mm7['jer-marino'] && m7.favoritos.length === 1 && m7.usos[0].ids.includes('u-merino-marron') &&
+          !m7.usos[1].ids.includes('jer-marino') && m7.usos[1].o.capa === null && m7.probador.capa !== 'jer-marino' && /Tommy/.test(Mm7['polo-marino'].nombre));
+        const r9 = proponer(m7.prendas, { tiempo: { ts: 8, tmax: 15, lluvia: 0 }, tipoDia: 'normal', mes: 12 }, 3);
+        ok('Tras la migración, HOY propone y nunca el merino archivado', r9.propuestas.length > 0 && !r9.lista.some(x => Object.values(x.o).includes('u-merino-marron')));
+        const lluv = z => evaluar(o6('u-supima', null, z, 'ch-gris', 'zap-blanca', 'calc-gris'), M9, { tiempo: { ts: 12, tmax: 18, lluvia: 80 }, mes: 11 }).notas.filter(n => n.regla === 'lluvia').reduce((a, n) => a + n.ajuste, 0);
+        ok('Lluvia: la cazadora de ante resta y la Harrington suma', lluv('z-ante-negra') < 0 && lluv('u-harrington') > 0);
+        const g = generar(clonar(INVENTARIO_BASE), { tiempo: { ts: 9, tmax: 15, lluvia: 0 }, tipoDia: 'normal', mes: 12 });
+        ok('Las cuatro prendas nuevas salen en alguna combinación válida', ['z-sudadera-beige', 'z-ante-negra', 'z-jeans-recto', 'vaq-gris'].every(id => g.some(x => Object.values(x.o).includes(id))));
+        const rr9 = proponer(clonar(INVENTARIO_BASE), { tiempo: { ts: 10, tmax: 16, lluvia: 0 }, tipoDia: 'reunion', mes: 12 }, 3);
+        ok('Reunión: ni sudadera ni vaqueros', rr9.lista.every(x => x.o.capa !== 'z-sudadera-beige' && M9[x.o.pantalon].tipo !== 'vaquero'));
+      }
     }
 
     // 2. Toques finales (V3.8)
@@ -2039,9 +2104,17 @@ function runTests(silencioso) {
       // Camisa sola: por dentro (clave); con calor, arremangada
       const lcs = tq(o8('camisa-celeste', null, null, 'ch-marino', 'zap-derby-cognac', 'calc-negro', 'cint-marron'), { tiempo: { ts: 18, tmax: 23, lluvia: 0 } });
       ok('Camisa sola: por dentro como toque clave, cinturón a la vista y arremangada con 20 °C o más', lcs[0].g === 'dentro' && lcs[0].p === 1 && /Cinturón marrón de ante, del mismo tono de cuero/.test(lcs.find(t => t.g === 'cinturon').t) && lcs.some(t => /arremángate/i.test(t.t)));
-      // Camisa con jersey TH: cuello por fuera, puño 1 cm, ribete blanco a la vista
-      const lth = tq(o8('camisa-blanca', 'jer-marino', null, 'ch-gris', 'zap-derby-cognac', 'calc-gris', 'cint-marron'));
-      ok('Camisa con jersey Tommy Hilfiger: cuello por fuera, 1 cm de puño y detalle blanco a la vista', ['Cuello de la camisa por fuera del jersey', '1 cm de puño', 'detalle blanco'].every(k => lth.some(t => t.t.includes(k))));
+      // Camisa con jersey: cuello por fuera y puño 1 cm · polo Tommy Hilfiger solo: detalle blanco a la vista (V3.9)
+      const lth = tq(o8('camisa-blanca', 'jer-gris', null, 'ch-marino', 'zap-derby-cognac', 'calc-negro', 'cint-marron'));
+      ok('Camisa con jersey: cuello por fuera y 1 cm de puño', ['Cuello de la camisa por fuera del jersey', '1 cm de puño'].every(k => lth.some(t => t.t.includes(k))));
+      const lpth = tq(o8('polo-marino', null, null, 'ch-beige', 'zap-derby-oscuro', 'calc-gris', 'cint-marron'));
+      ok('Polo marino Tommy Hilfiger solo: detalle blanco de cuello y puños a la vista', lpth.some(t => /detalle blanco del cuello y los puños del polo/.test(t.t)));
+      // Sudadera (V3.9): cremallera, capucha por fuera de la cazadora, canalé sobre el cinturón; nada de «jersey»
+      const lsu = tq(o8('u-supima', 'z-sudadera-beige', 'u-harrington', 'z-jeans-recto', 'zap-blanca', 'calc-gris', 'cint-marron'));
+      ok('Sudadera: cremallera, capucha por fuera de la cazadora y por fuera sobre el cinturón, sin hablar de jersey',
+        ['Cremallera abierta', 'Capucha de la sudadera por fuera de la cazadora', 'Sudadera por fuera'].every(k => lsu.some(t => t.t.includes(k))) && !lsu.some(t => /jersey/i.test(t.t)));
+      const lan = tq(o8('polo-marino', null, 'z-ante-negra', 'vaq-gris', 'zap-negra', 'calc-negro', 'cint-negro'), { tiempo: { ts: 12, tmax: 17, lluvia: 80 } });
+      ok('Cazadora de ante con lluvia: aviso en el trayecto', lan.some(t => t.g === 'trayecto' && /aspecto ante/.test(t.t)));
       // Trayecto con más de 8 °C de diferencia: primer toque, quitarse la cazadora
       const ltr = tq(o8('z-celeste', null, 'u-harrington', 'ch-gris', 'u740', 'calc-gris', 'cint-negro'), { tiempo: { ts: 9, tmax: 21, lluvia: 0 } });
       ok('Más de 8 °C entre Manresa y Barcelona: el primer toque es quitarse la cazadora', ltr[0].g === 'trayecto' && /cazadora/.test(ltr[0].t) && /9 °C.*21 °C/.test(ltr[0].t));
@@ -2089,8 +2162,8 @@ const TZ = 'Europe/Madrid';
 const DIAS = ['L', 'M', 'X', 'J', 'V'];
 const DIAS_NOMBRE = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
 const MESES = ['E', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
-const NOMBRE_HUECO = { base: 'Base', capa: 'Capa (jersey)', exterior: 'Exterior', pantalon: 'Pantalón', calzado: 'Calzado', calcetin: 'Calcetines', cinturon: 'Cinturones' };
-const NOMBRE_TIPO = { 'polo': 'Polo', 'polo-punto': 'Polo de punto', 'camiseta': 'Camiseta', 'camisa': 'Camisa', 'jersey': 'Jersey', 'cazadora': 'Cazadora', 'abrigo': 'Abrigo', 'chino': 'Chino', 'vaquero': 'Vaquero', 'zapatilla': 'Zapatilla', 'derby': 'Zapato / derby', 'calcetin': 'Calcetín', 'cinturon': 'Cinturón' };
+const NOMBRE_HUECO = { base: 'Base', capa: 'Capa (jersey o sudadera)', exterior: 'Exterior', pantalon: 'Pantalón', calzado: 'Calzado', calcetin: 'Calcetines', cinturon: 'Cinturones' };
+const NOMBRE_TIPO = { 'polo': 'Polo', 'polo-punto': 'Polo de punto', 'camiseta': 'Camiseta', 'camisa': 'Camisa', 'jersey': 'Jersey', 'sudadera': 'Sudadera', 'cazadora': 'Cazadora', 'abrigo': 'Abrigo', 'chino': 'Chino', 'vaquero': 'Vaquero', 'zapatilla': 'Zapatilla', 'derby': 'Zapato / derby', 'calcetin': 'Calcetín', 'cinturon': 'Cinturón' };
 
 /* ---------- Fechas (Europe/Madrid) ---------- */
 const fmtISO = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
@@ -2743,7 +2816,7 @@ function pintarAsistente() {
     h += `<h1>Inventario confirmado</h1><p class="muted">Ya no queda nada «por confirmar» del apartado 9. Si algo cambia, edítalo en el Armario.</p>
       <div class="q"><ul class="small" style="margin:0;padding-left:18px;display:grid;gap:4px">
         <li>Polo verde: verde oliva, de punto.</li><li>Polos negro y marino: piqué.</li>
-        <li>Jersey marino Tommy Hilfiger (antes «blanco/marino»).</li><li>Merino Uniqlo col.17: rojo intenso, con las reglas del granate.</li>
+        <li>Polo marino Tommy Hilfiger, con detalle blanco en cuello y puños.</li><li>Merino Uniqlo col.17: rojo intenso, con las reglas del granate.</li>
         <li>Derbys: sintéticos con aspecto ante.</li><li>Cinturones: marrón de ante y negro de piel.</li></ul></div>
       <div class="actions"><button class="btn" type="button" data-act="w-atras">Atrás</button><button class="btn primary" type="button" data-act="w-fin">Empezar</button></div>`;
   }

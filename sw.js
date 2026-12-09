@@ -1,6 +1,6 @@
 // Service worker de «Qué me pongo».
 // Cambia VERSION en cada entrega: así el iPhone detecta la actualización y muestra «Nueva versión disponible».
-const VERSION = 'V3.9';
+const VERSION = 'V4.0';
 const CACHE = 'qmp-' + VERSION;
 const APP = [
   './',

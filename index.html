@@ -118,6 +118,14 @@ main.view { max-width: 600px; margin: 0 auto; padding: 14px max(16px, var(--sar)
 .piece .pn { font-weight: 500; font-size: .95rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .piece .ps { font-size: .75rem; color: var(--soft); display: inline-flex; align-items: center; gap: 4px; }
 .piece .ps svg { width: 14px; height: 14px; }
+.piece-li { display: flex; align-items: stretch; border-bottom: 1px solid var(--line); }
+.piece-li .piece { border-bottom: 0; flex: 1; min-width: 0; }
+.piece-x { flex: none; width: 44px; min-height: 44px; display: grid; place-items: center; background: none; border: 0; border-left: 1px solid var(--line); color: var(--soft); font-size: .9rem; }
+.piece-x:active { color: var(--bad, #b3261e); }
+.piece.quitada .pn { color: var(--soft); font-style: italic; }
+.alt.restr { border-style: dashed; }
+.switch-row .fijas-btns { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.alt.restr .alt-sub.motivo { color: var(--soft); }
 .dot { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--outline); background-size: cover; background-position: center; flex: none; }
 .frase { font-size: .93rem; line-height: 1.45; }
 .frase b { font-weight: 600; }
@@ -298,8 +306,14 @@ nav.tabs button[aria-current="page"] { color: var(--accent); }
    Determinista y explicable. Nota = puntosBase + suma de ajustes, limitada a 0–100.
    Todo lo ajustable (pesos, umbrales, textos) está en CONFIG.
    ========================================================== */
-const VERSION = 'V3.9';
+const VERSION = 'V4.0';
 const CAMBIOS = {
+  'V4.0': [
+    'Nueva en el armario: americana azul marino de Zara, del mismo marino que los chinos marino. Va como prenda exterior; con el chino marino no se propone (mismo color en otro tejido: parece un traje que no casa).',
+    'Regla obligatoria nueva: chino beige con cualquier prenda negra arriba (polo, camiseta, jersey o cazadora), nunca. Es el uniforme de otros trabajadores de la oficina.',
+    'Puedes elegir igualmente lo que el tiempo, el tipo de día o la disponibilidad descartan: sale en «Con restricción · elígela igualmente» y la tarjeta te recuerda por qué. Las reglas de combinar no se saltan.',
+    'Quitar una capa: botón ✕ junto al jersey, la prenda exterior o el cinturón de cada propuesta. El resto se ajusta solo y puedes volver a ponerla.'
+  ],
   'V3.9': [
     'Armario al día (02-12-2026): entran la sudadera con capucha beige, la cazadora negra efecto ante y los jeans rectos azul oscuro de Zara, y el vaquero gris marengo.',
     'Fuera el jersey merino marrón (se rompió; pasa al archivo y tu historial se conserva) y el «jersey marino Tommy Hilfiger», que no existía: el Tommy Hilfiger es el polo marino, con su detalle blanco en cuello y puños.',
@@ -500,6 +514,10 @@ const CONFIG = {
     estado: { base: 'sin capas encima', capa: 'sin la cazadora' },
     sinRegla: 'colores sin regla de combinación todavía'
   },
+  /* ---------- [OBLIGATORIA] Uniforme de la oficina (Eric, 09-12-2026) ----------
+     Chino beige con cualquier prenda negra arriba (base, jersey o prenda exterior): es el dress code
+     de unos trabajadores concretos de la oficina. Nunca se propone. */
+  uniforme: { pantalon: { tipo: 'chino', familia: ['beige'] }, arriba: 'negro', ajuste: -20, texto: 'Chino beige con {p}: arriba negro y chino beige es el uniforme de otros trabajadores de la oficina' },
   muyBuena: 5, correcta: 2,
   blanco: { ajuste: 2, texto: 'El blanco va con casi todo' },
   tonal: { dL: 0.15, ajuste: 2, texto: 'Tonal con contraste de luminosidad' },
@@ -622,7 +640,7 @@ const CONFIG = {
   },
   ajusteFormalidad: { tolerancia: 0.4, porPunto: -10, bajo: 1.5, ajusteBajo: -4 },
   lluvia: {
-    penaliza: { 'vans': [-8, 'Lluvia: la lona de las Vans se empapa'], 'zap-derby-cognac': [-6, 'Lluvia: el aspecto ante se mancha con el agua'], 'zap-derby-oscuro': [-6, 'Lluvia: el aspecto ante se mancha con el agua'], 'z-ante-negra': [-6, 'Lluvia: la cazadora de aspecto ante se mancha con el agua'] },
+    penaliza: { 'vans': [-8, 'Lluvia: la lona de las Vans se empapa'], 'zap-derby-cognac': [-6, 'Lluvia: el aspecto ante se mancha con el agua'], 'zap-derby-oscuro': [-6, 'Lluvia: el aspecto ante se mancha con el agua'], 'z-ante-negra': [-6, 'Lluvia: la cazadora de aspecto ante se mancha con el agua'], 'z-americana': [-4, 'Lluvia: la americana no es prenda para mojarse; mejor la Harrington'] },
     favorece: { 'u-harrington': [3, 'Lluvia: el harrington aguanta la llovizna'] }
   },
   trayecto: {
@@ -672,7 +690,7 @@ const AJUSTES_BASE = {
 const HUECOS = [
   { k: 'base', label: 'Base' },
   { k: 'capa', label: 'Capa', opcional: true, sin: 'Sin jersey ni sudadera' },
-  { k: 'exterior', label: 'Exterior', opcional: true, sin: 'Sin cazadora' },
+  { k: 'exterior', label: 'Exterior', opcional: true, sin: 'Sin cazadora ni americana' },
   { k: 'pantalon', label: 'Pantalón' },
   { k: 'calzado', label: 'Calzado' },
   { k: 'calcetin', label: 'Calcetín' },
@@ -681,7 +699,7 @@ const HUECOS = [
 const TIPOS = {
   base: ['polo', 'polo-punto', 'camiseta', 'camisa'],
   capa: ['jersey', 'sudadera'],
-  exterior: ['cazadora', 'abrigo'],
+  exterior: ['cazadora', 'americana', 'abrigo'],
   pantalon: ['chino', 'vaquero'],
   calzado: ['zapatilla', 'derby'],
   calcetin: ['calcetin'],
@@ -714,6 +732,7 @@ const INVENTARIO_BASE = [
   P('z-sudadera-beige', 'Sudadera capucha beige', 'capa', 'sudadera', 'beige', '#ddd3c7', 2, 2, { temporadas: OCT_ABR, material: '100% poliéster, rib cepillado (punto)', tienda: 'Zara', ref: '1437/399/741', notas: 'Capucha y cremallera · relaxed fit · bolsillos canguro · se quita fácil en el trayecto', compra: '2026-12-01' }),
   P('caz-beige', 'Cazadora beige', 'exterior', 'cazadora', 'beige', '#c9b48f', 3, 2),
   P('u-harrington', 'Harrington azul marino', 'exterior', 'cazadora', 'marino', '#232e44', 3, 2, { material: '50% algodón, 50% poliéster', cuidados: 'Lavar a mano en frío', tienda: 'Uniqlo', ref: 'E484610-000 col.69', notas: 'Corte relax · aguanta llovizna', compra: '2026-10-21' }),
+  P('z-americana', 'Americana azul marino', 'exterior', 'americana', 'marino', '#27324a', 4, 2, { material: 'Tejido liso de sastrería (aspecto crepé), forro satinado', tienda: 'Zara', notas: 'Mismo azul marino que los chinos marino · dos botones · solapa de muesca · bolsillos con solapa', compra: '2026-12-09' }),
   P('z-ante-negra', 'Cazadora negra efecto ante', 'exterior', 'cazadora', 'negro', '#1d1c1d', 3, 2, { material: 'Poliéster, aspecto ante', cuidados: 'Evitar la lluvia', tienda: 'Zara', ref: '8281/111/800', notas: 'Regular fit · cuello solapa · cremallera · puños con botón · forrada · talla L', compra: '2026-12-01' }),
   P('ch-negro', 'Chinos negros', 'pantalon', 'chino', 'negro', '#1f1f22', 4, 0, { corte: 'recto' }),
   P('ch-gris', 'Chinos grises', 'pantalon', 'chino', 'gris', '#8a8d90', 4, 0, { corte: 'recto' }),
@@ -763,7 +782,7 @@ function reglaCinturon(cint, calz, pant) {
 const CINTURONES_TEXTO = 'Marrón de ante, ancho, hebilla plateada (Pier One PI952D048-O11) · negro de piel granulada, de vestir (Pier One PI954D01Z-Q11)';
 
 /* Correcciones de datos por versión: se aplican una vez a lo guardado en el iPhone */
-const DATOS_V = 7;
+const DATOS_V = 8;
 const CORRECCIONES = {
   2: {
     renombrar: { 'jer-blancomarino': 'jer-marino' },
@@ -784,7 +803,9 @@ const CORRECCIONES = {
   6: { altas: ['cint-marron', 'cint-negro'], campos: { 'vans': ['notas'] } },
   // V3.9 (02-12-2026): altas; el merino marrón (roto) al archivo; el jersey marino no existía (el Tommy Hilfiger es el polo)
   7: { altas: ['z-sudadera-beige', 'z-ante-negra', 'z-jeans-recto', 'vaq-gris'], archivar: ['u-merino-marron'], eliminar: ['jer-marino'],
-       campos: { 'polo-marino': ['nombre', 'tienda', 'notas'], 'z-ingles-marron': ['notas'] } }
+       campos: { 'polo-marino': ['nombre', 'tienda', 'notas'], 'z-ingles-marron': ['notas'] } },
+  // V4.0 (09-12-2026): americana azul marino de Zara
+  8: { altas: ['z-americana'] }
 };
 
 /* Apartado 8 · Outfits probados */
@@ -875,7 +896,7 @@ function textura(p) {
   if (mat.includes('piqué') || mat.includes('pique')) return 'piqué';
   if (p.tipo === 'derby') return /ante/.test(mat) || !mat.includes('sint') ? 'ante' : 'liso';
   if (/ante/.test(mat)) return 'ante';
-  return { camisa: 'popelín', camiseta: 'algodón', polo: 'piqué', chino: 'sarga', vaquero: 'denim', cazadora: 'algodón', abrigo: 'lana', zapatilla: 'zapatilla' }[p.tipo] || p.tipo;
+  return { camisa: 'popelín', camiseta: 'algodón', polo: 'piqué', chino: 'sarga', vaquero: 'denim', cazadora: 'algodón', americana: 'sastre', abrigo: 'lana', zapatilla: 'zapatilla' }[p.tipo] || p.tipo;
 }
 // Contraste de textura fuerte: el punto frente a un tejido plano (sarga, denim)
 function contrasteTextura(p, q) {
@@ -1040,6 +1061,10 @@ function evaluar(o, M, ctx, crudo) {
   /* 2b. [OBLIGATORIA] Cada capa de arriba combina con el pantalón y con el calzado, también al quitarte capas */
   for (const f of choquesCapaAbajo(o, M)) add(C.capaAbajo.ajuste, f.texto, 'capaAbajo', true);
 
+  /* 2c. [OBLIGATORIA] Chino beige con algo negro arriba: uniforme de otros trabajadores */
+  const UN = C.uniforme, negraArriba = cumple(UN.pantalon, pant) && [base, capa, ext].filter(Boolean).find(p => fam(p) === UN.arriba);
+  if (negraArriba) add(UN.ajuste, rellenar(UN.texto, { p: negraArriba.nombre.toLowerCase() }), 'uniforme', true);
+
   /* 3. Todo oscuro (prendas grandes) */
   const TO = C.color.todoOscuro;
   if (grandes.length >= 2) {
@@ -1157,7 +1182,7 @@ function evaluar(o, M, ctx, crudo) {
   /* Contexto: tiempo, tipo de día, temporada, rotación y tus gustos (no depende del cinturón) */
   let contexto = 100;
   if (ctx) {
-    const addC = (ajuste, texto, regla, duro) => { if (ajuste !== 0 || duro) { notas.push({ ajuste: Math.round(ajuste * 10) / 10, texto, regla, duro: !!duro, ambito: 'contexto' }); contexto += ajuste; } };
+    const addC = (ajuste, texto, regla, duro, extra) => { if (ajuste !== 0 || duro) { notas.push(Object.assign({ ajuste: Math.round(ajuste * 10) / 10, texto, regla, duro: !!duro, ambito: 'contexto' }, extra)); contexto += ajuste; } };
     aplicarContexto(o, M, ctx, z, addC);
     contexto = Math.max(0, Math.min(100, contexto));
   }
@@ -1202,9 +1227,10 @@ function aplicarContexto(o, M, ctx, z, add) {
   if (TD) {
     // Obligatorio: mínimo de formalidad en cada prenda visible y camiseta sola
     const visibles = z.filter(x => x.rol !== 'calcetin' && x.p.formalidad != null && !(x.rol === 'base' && capa));
-    for (const x of visibles) if (x.p.formalidad < TD.minimo) add(-20, `${x.p.nombre}: no va en un día «${TD.nombre}»`, 'dia', true);
-    if (TD.sinZapatilla && calz.tipo === 'zapatilla' && calz.formalidad >= TD.minimo) add(-20, `${calz.nombre}: ninguna zapatilla en un día «${TD.nombre}»`, 'dia', true);
-    if (!TD.camisetaSola && base.tipo === 'camiseta' && !capa) add(-20, `Camiseta sin jersey: no va en un día «${TD.nombre}»`, 'dia', true);
+    // huecos: si los has elegido tú, la regla del día no descarta (solo avisa y resta en Contexto)
+    for (const x of visibles) if (x.p.formalidad < TD.minimo) add(-20, `${x.p.nombre}: no va en un día «${TD.nombre}»`, 'dia', true, { huecos: [x.rol] });
+    if (TD.sinZapatilla && calz.tipo === 'zapatilla' && calz.formalidad >= TD.minimo) add(-20, `${calz.nombre}: ninguna zapatilla en un día «${TD.nombre}»`, 'dia', true, { huecos: ['calzado'] });
+    if (!TD.camisetaSola && base.tipo === 'camiseta' && !capa) add(-20, `Camiseta sin jersey: no va en un día «${TD.nombre}»`, 'dia', true, { huecos: ['base', 'capa'] });
     // Suave: ajuste al objetivo de formalidad del día (solo si lo has elegido: «Libre» no tiene objetivo)
     if (TD.objetivo != null) {
       const AF = C.ajusteFormalidad, t = visibles.reduce((s, x) => s + x.a, 0) || 1;
@@ -1289,8 +1315,9 @@ function idsAOutfit(ids, M) {
 }
 
 /* ---------- Tiempo (apartado 7) ---------- */
-// forzadas (opcional): huecos que has elegido tú en «Quiero ponerme». Un motivo que solo afecta a piezas elegidas no descarta:
-// tu elección manda sobre el tiempo (la tarjeta te avisa). Los demás huecos siguen la regla del tiempo.
+// forzadas (opcional): huecos que has elegido tú («Quiero ponerme…» o en la propuesta; null = la has quitado).
+// Un motivo que solo afecta a huecos elegidos no descarta: tu elección manda sobre el tiempo (la tarjeta te avisa).
+// Los demás huecos siguen la regla del tiempo.
 function encajaTiempo(o, M, t, u, forzadas) {
   u = u || AJUSTES_BASE.umbrales;
   const todos = [], F = forzadas || {};
@@ -1300,16 +1327,16 @@ function encajaTiempo(o, M, t, u, forzadas) {
   if (t.ts != null) {
     const ts = Math.round(t.ts);
     if (ts >= u.sinCapa) {
-      if (capa) motivos.push(`Con ${ts} °C al salir de Manresa sobra el jersey`, 'capa');
-      if (ext) motivos.push(`Con ${ts} °C al salir de Manresa sobra la cazadora`, 'exterior');
+      if (capa) motivos.push(`Con ${ts} °C al salir de Manresa sobra ${capa.tipo === 'sudadera' ? 'la sudadera' : 'el jersey'}`, 'capa');
+      if (ext) motivos.push(`Con ${ts} °C al salir de Manresa sobra ${ext.tipo === 'americana' ? 'la americana' : 'la cazadora'}`, 'exterior');
     } else if (ts >= u.unaCapa) {
       const n = (capa ? 1 : 0) + (ext ? 1 : 0);
-      if (n === 0) motivos.push(`Con ${ts} °C al salir hace falta un jersey o una cazadora ligera`);
+      if (n === 0) motivos.push(`Con ${ts} °C al salir hace falta un jersey o una cazadora ligera`, 'capa', 'exterior');
       if (n === 2) motivos.push(`Con ${ts} °C al salir basta con una capa (jersey o cazadora)`, 'capa', 'exterior');
       if (ext && ext.abrigo >= 3) motivos.push(`Con ${ts} °C el abrigo de invierno es demasiado`, 'exterior');
     } else {
-      if (!capa) motivos.push(`Con ${ts} °C al salir hace falta jersey`);
-      if (!ext) motivos.push(`Con ${ts} °C al salir hace falta prenda exterior`);
+      if (!capa) motivos.push(`Con ${ts} °C al salir hace falta jersey`, 'capa');
+      if (!ext) motivos.push(`Con ${ts} °C al salir hace falta prenda exterior`, 'exterior');
     }
   }
   if (t.tmax != null && base) {
@@ -1317,7 +1344,8 @@ function encajaTiempo(o, M, t, u, forzadas) {
     if (tm >= u.baseLigera && base.manga !== 'corta') motivos.push(`Con ${tm} °C de máxima en Barcelona, mejor base de manga corta`, 'base');
     if (tm < u.baseJersey && base.bajoJersey === false) motivos.push(`Con ${tm} °C de máxima, la base tiene que ir bien bajo jersey`, 'base');
   }
-  const cuentan = todos.filter(m => !m.huecos.length || !m.huecos.every(h => F[h] && o[h] === F[h]));
+  const elegido = h => h in F && (o[h] || null) === (F[h] || null);
+  const cuentan = todos.filter(m => !m.huecos.length || !m.huecos.every(elegido));
   return { ok: cuentan.length === 0, motivos: cuentan.map(m => m.texto), avisos: todos.filter(m => !cuentan.includes(m)).map(m => m.texto) };
 }
 function avisoAbrigo(prendas, t, u) {
@@ -1334,9 +1362,14 @@ function generar(prendas, ctx, opciones) {
   opciones = opciones || {};
   const M = mapa(prendas);
   const G = porHueco(opciones.todas ? prendas.filter(p => !p.archivada) : disponibles(prendas));
-  // «Quiero ponerme»: las piezas elegidas van sí o sí (aunque estén marcadas como no disponibles)
-  const Q = opciones.quiero || {};
-  for (const [h, id] of Object.entries(Q)) { if (!G[h]) continue; const p = M[id]; if (p && !p.archivada) G[h] = [p]; }
+  // Lo que eliges tú («Quiero ponerme…» o en una propuesta) va sí o sí, aunque esté como no disponible.
+  // null en un hueco opcional = lo has quitado. Manda sobre el tiempo y el tipo de día; nunca sobre las reglas de combinar.
+  const Q = opciones.quiero || {}, forz = new Set();
+  for (const [h, id] of Object.entries(Q)) {
+    if (!G[h]) continue;
+    if (id === null) { if (HUECOS.find(x => x.k === h).opcional) { G[h] = []; forz.add(h); } continue; }
+    const p = M[id]; if (p && !p.archivada) { G[h] = [p]; forz.add(h); }
+  }
   const t = ctx && ctx.tiempo, u = (ctx && ctx.umbrales) || AJUSTES_BASE.umbrales;
   // Prefiltro por tiempo: qué combinaciones de capa/exterior se permiten
   let capas = [null, ...G.capa], exts = [null, ...G.exterior];
@@ -1346,8 +1379,8 @@ function generar(prendas, ctx, opciones) {
     else if (ts < u.unaCapa) { capas = G.capa.slice(); exts = G.exterior.slice(); }
     else exts = [null, ...G.exterior.filter(e => e.abrigo < 3)];
   }
-  if (Q.capa && G.capa.length) capas = G.capa.slice();
-  if (Q.exterior && G.exterior.length) exts = G.exterior.slice();
+  if (forz.has('capa')) capas = G.capa.length ? G.capa.slice() : [null];
+  if (forz.has('exterior')) exts = G.exterior.length ? G.exterior.slice() : [null];
   const res = [];
   const calcs = G.calcetin.length ? G.calcetin : [null];
   const cints = G.cinturon && G.cinturon.length ? G.cinturon : [null];
@@ -1359,6 +1392,8 @@ function generar(prendas, ctx, opciones) {
       const o0 = { base: b.id, capa: c ? c.id : null, exterior: e ? e.id : null, pantalon: p.id, calzado: z.id, calcetin: s ? s.id : null, cinturon: null };
       // El cinturón solo depende del pantalón y del calzado: se evalúa el resto una vez y se le suma su regla
       const crudo = evaluar(o0, M, ctx, true);
+      // Regla del tipo de día sobre algo que has elegido tú: no descarta; avisa y resta en Contexto
+      if (forz.size) for (const n of crudo.notas) if (n.duro && n.regla === 'dia' && (n.huecos || []).some(h => forz.has(h))) { n.duro = false; n.forzada = true; n.textoOriginal = n.texto; n.texto += ' (lo has elegido tú)'; }
       if (!invalidas && crudo.notas.some(n => n.duro)) continue;
       for (const k of cints) {
         if (k && !invalidas && z.tipo === 'derby' && claseCinturon(k) === 'negro') continue;   // obligatoria: ni se evalúa
@@ -1571,31 +1606,42 @@ function toquesFinales(o, M, ctx, opc) {
   const mangaCorta = (base.manga || (esCamisa ? 'larga' : 'corta')) === 'corta';
   const esSud = !!capa && capa.tipo === 'sudadera', elCapa = esSud ? 'la sudadera' : 'el jersey', delCapa = esSud ? 'de la sudadera' : 'del jersey';
   const anteExt = ext && /ante/i.test(ext.material || '');
+  const esAmericana = !!ext && ext.tipo === 'americana', laExt = esAmericana ? 'la americana' : 'la cazadora';
+  // Sin cinturón porque lo has quitado tú en la propuesta (en el Probador, sin cinturón se propone el que toca)
+  const sinCint = !arriba && !o.cinturon && !!(opc && opc.sinCinturon);
 
   // Cinturón: el del outfit; si no lo hay (Probador), el que toca según el apartado 4
   const cint = o.cinturon && M[o.cinturon];
-  const cintClase = cint ? claseCinturon(cint) : arriba ? null : cinturonEsperado(calz, pant).c;
+  const cintClase = cint ? claseCinturon(cint) : arriba || sinCint ? null : cinturonEsperado(calz, pant).c;
   const cintNombre = cint ? cint.nombre.toLowerCase() : CINTURONES[cintClase];
   const hebilla = cint && /hebilla plateada/i.test(cint.notas || '') ? 'plateado' : null;
 
   /* Capas y trayecto */
   if (!arriba && t && t.ts != null && t.tmax != null && Math.abs(t.tmax - t.ts) > u.difTrayecto && (capa || ext)) {
-    const quita = ext ? 'la cazadora' : elCapa;
+    const quita = ext ? laExt : elCapa;
     add('trayecto', 1, `Sales de Manresa a ${Math.round(t.ts)} °C y en Barcelona llegas a ${Math.round(t.tmax)} °C: al llegar, quítate primero ${quita}. Lo que queda debajo combina solo.`,
       `${quita.replace('la ', '').replace('el ', '')} fuera al llegar a Barcelona`);
   }
-  if (ext) {
+  if (esAmericana) {
+    add('trayecto', 2, 'De pie, abrocha solo el botón de arriba de la americana (el de abajo, nunca); al sentarte, desabróchala. Que las solapas queden planas y el cuello pegado al de la prenda de debajo.', 'solo el botón de arriba de la americana');
+    add('trayecto', 3, `Manga de la americana hasta el hueso de la muñeca${esCamisa ? ', dejando ver 1 cm de puño de camisa' : ''}. Bolsillos vacíos: el móvil abomba el delantero.`);
+    if (capa && esSud) add('trayecto', 2, 'Capucha de la sudadera por fuera de la americana, plana sobre la espalda. La sudadera no debe asomar por el bajo.', 'capucha por fuera de la americana');
+    else if (capa) add('trayecto', 3, 'El jersey, fino y liso bajo la americana: que no asome por el bajo ni haga bulto en la cintura.');
+  } else if (ext) {
     add('trayecto', 3, `${ext.nombre}: abierta o cerrada hasta la mitad y con el cuello bajado. Su largo bueno es a la cadera, tapando el cinturón.`);
     if (capa && esSud) add('trayecto', 2, 'Capucha de la sudadera por fuera de la cazadora, extendida sobre la espalda y sin hacer bola en el cuello. El bajo de la sudadera, como mucho un dedo por debajo de la cazadora.', 'capucha por fuera de la cazadora');
     else if (capa) add('trayecto', 3, 'El jersey no debe asomar más de un dedo por el bajo de la cazadora; si asoma más, tira del jersey hacia abajo para que quede liso y parejo.');
+  }
+  if (ext) {
     if (llueve && anteExt) add('trayecto', 2, `Hoy llueve: ${ext.nombre.toLowerCase()} tiene aspecto ante y se mancha con el agua. Si puedes, mejor la Harrington.`, 'ojo con la lluvia y la cazadora de ante');
     if (llueve && /harrington/i.test(ext.nombre)) add('trayecto', 2, 'Hoy llueve: cierra la Harrington y súbete el cuello para el trayecto; en la oficina, vuelve a bajarlo.', 'Harrington cerrada si llueve');
+    if (llueve && esAmericana) add('trayecto', 2, 'Hoy llueve: la americana no es para mojarse. Si puedes, la Harrington; si no, paraguas y cuélgala al llegar.', 'ojo con la lluvia y la americana');
   }
 
   /* Por dentro o por fuera */
   if (esCamisa) {
     add('dentro', 1, capa ? 'Camisa por dentro aunque lleves jersey: así no hace bulto en la cintura ni asoma por el bajo.' : 'Camisa siempre por dentro. Pellizca los costados hacia atrás al meterla para que no haga globo en la cintura.', 'camisa por dentro');
-    if (!capa) add('dentro', 3, 'Alinea la tapeta de la camisa, la hebilla y la bragueta en una sola línea vertical.');
+    if (!capa) add('dentro', 3, sinCint ? 'Alinea la tapeta de la camisa y la bragueta en una sola línea vertical.' : 'Alinea la tapeta de la camisa, la hebilla y la bragueta en una sola línea vertical.');
   } else if (capa) {
     add('dentro', 2, esCamiseta ? `Camiseta por dentro del pantalón: que no asome por el bajo ${delCapa}.` : `${base.nombre} por dentro del pantalón, o bien estirado: que no asome por el bajo ${delCapa} ni haga bulto.`,
       esCamiseta ? 'camiseta por dentro' : null);
@@ -1637,12 +1683,13 @@ function toquesFinales(o, M, ctx, opc) {
   else if (capa && !esCamisa) add('mangas', 3, 'En la oficina puedes subir las mangas del jersey dos dedos por encima de la muñeca para dejar ver el reloj, nunca hasta el codo.');
   if (!arriba) {
     const foco = [base, capa, ext, pant].filter(Boolean).find(p => Cp(p) >= CFG.color.saturado);
-    const correa = cintClase === 'marron' ? 'correa de piel marrón' : 'correa negra o de metal';
-    add('mangas', 3, `Si llevas reloj: ${correa}, a juego con el cinturón${hebilla ? `; si es de metal, ${hebilla} como la hebilla` : ''}.${foco ? ` El foco ya es ${foco.nombre.toLowerCase()}: reloj y accesorios discretos.` : ''}`);
+    const correa = sinCint ? (derby ? 'correa de piel marrón, a juego con los zapatos' : 'correa de piel o de metal, sencilla') : `${cintClase === 'marron' ? 'correa de piel marrón' : 'correa negra o de metal'}, a juego con el cinturón`;
+    add('mangas', 3, `Si llevas reloj: ${correa}${hebilla && !sinCint ? `; si es de metal, ${hebilla} como la hebilla` : ''}.${foco ? ` El foco ya es ${foco.nombre.toLowerCase()}: reloj y accesorios discretos.` : ''}`);
   }
 
   /* Cinturón */
-  if (!arriba) {
+  if (sinCint) add('cinturon', 3, `Sin cinturón, como has elegido: que el pantalón ajuste bien de cintura y no caiga.${!capa && (esCamisa || esPolo) ? ' Con la prenda por dentro se ven las trabillas vacías; si te molesta, llévala por fuera o vuelve a poner el cinturón.' : ''}`);
+  else if (!arriba) {
     const porQue = derby && cintClase === 'marron' ? ', del mismo tono de cuero que los zapatos' : calz.cinturon === 'marron' && cintClase === 'marron' ? ', que repite el marrón del talón' : '';
     const visible = !capa && (esCamisa || esPolo);
     const Cn = cintNombre.charAt(0).toUpperCase() + cintNombre.slice(1);
@@ -1683,6 +1730,7 @@ function toquesFinales(o, M, ctx, opc) {
   if (merino) add('antes', 3, 'Revisa que el merino no tenga bolitas en axilas y costados; si las tiene, quitapelusas.');
   if (esSud) add('antes', 3, 'Revisa que el canalé de la sudadera no tenga bolitas en costados y puños; si las tiene, quitapelusas.');
   if (anteExt) add('antes', 3, `${ext.nombre}: cepíllala en una sola dirección antes de salir para que el aspecto ante quede uniforme.`);
+  if (esAmericana) add('antes', 3, 'Americana: si las aberturas de detrás o los bolsillos siguen cosidos con hilván, córtalo. Al llegar, cuélgala en una percha ancha, no en el respaldo de la silla.');
   if ([base, capa, ext, pant].filter(Boolean).some(p => Lp(p) < 0.3)) add('antes', 3, 'Rodillo quitapelusas a lo oscuro: en negro y marino se ve todo.');
 
   let lista = r;
@@ -1694,12 +1742,12 @@ function toquesFinales(o, M, ctx, opc) {
 function toquesClave(lista, n) { return lista.filter(x => x.c).slice(0, n || 2).map(x => x.c); }
 
 /* Frase de estilista: por qué funciona + los dos toques clave */
-function fraseEstilista(o, M, ev, ctx) {
+function fraseEstilista(o, M, ev, ctx, opc) {
   const buena = ev.notas.filter(n => n.ajuste > 0 && ['par', 'cuello', 'complejidad', 'luz', 'calzado', 'estructura'].includes(n.regla))[0];
   const pega = ev.notas.filter(n => n.ajuste < 0 && n.ambito === 'estilo' && n.regla !== 'tope')[0];
   const porque = buena ? buena.texto : (ev.nota >= CFG.veredicto.pega ? 'Combinación limpia y sin riesgos' : 'Correcto, sin más');
   const matiz = pega && ev.nota < CFG.veredicto.pega + 6 ? ` Ojo: ${pega.texto.charAt(0).toLowerCase() + pega.texto.slice(1)}.` : '';
-  const como = toquesClave(toquesFinales(o, M, ctx));
+  const como = toquesClave(toquesFinales(o, M, ctx, opc));
   return porque + '.' + matiz + (como.length ? ' ' + como[0].charAt(0).toUpperCase() + como.join(', ').slice(1) + '.' : '');
 }
 
@@ -1732,7 +1780,7 @@ const CASOS_INFORME = [
   [23, 'R', 'u-supima', 'u-merino-rojo', null, 'ch-beige', 'zap-derby-cognac', 't-calc-marron', 'normal'],   // A en el informe en parte por la camiseta bajo jersey en oficina; Eric la permite
   [24, 'A', 'z-marron', 'u-merino-rojo', null, 'ch-marino', 'zap-derby-oscuro', 'calc-negro', 'normal'],
   [25, 'I', 'polo-verde', null, 'caz-beige', 'ch-marino', 'zap-derby-oscuro', 'calc-negro', 'normal'],   // el informe lo daba por bueno; Eric (02-11-2026): sin la cazadora, oliva y marino no combinan
-  [26, 'R', 'cam-negra', null, null, 'ch-beige', 'zap-derby-cognac', 't-calc-marron', 'normal'],   // el informe lo vetaba en oficina; Eric (02-11-2026): todas las prendas valen igual cualquier día
+  [26, 'I', 'cam-negra', null, null, 'ch-beige', 'zap-derby-cognac', 't-calc-marron', 'normal'],   // Eric (09-12-2026): arriba negro + chino beige es el uniforme de otros trabajadores de la oficina
   [27, 'A', 'polo-negro', null, null, 'vaqueros', 'vans', 'calc-blanco', 'casual'],
   [28, 'D', 'u-supima', 'jer-marino', null, 'ch-negro', 'u740', 'calc-negro', 'normal'],
   [29, 'I', 'camisa-celeste', null, null, 'ch-gris', 'zap-derby-oscuro', 'calc-blanco', 'normal'],
@@ -2082,6 +2130,66 @@ function runTests(silencioso) {
       }
     }
 
+    // 10. V4.0 · Americana, uniforme de la oficina, elegir lo restringido y quitar capas (Eric, 09-12-2026)
+    {
+      const inv10 = clonar(INVENTARIO_BASE), M10 = mapa(inv10);
+      const o7 = (b, c, e, p, z, s, k) => ({ base: b, capa: c, exterior: e, pantalon: p, calzado: z, calcetin: s, cinturon: k === undefined ? null : k });
+      const am = M10['z-americana'];
+      ok('Americana: prenda exterior, marino y del mismo color que el chino marino', am && am.hueco === 'exterior' && am.tipo === 'americana' && fam(am) === 'marino' && am.hex === M10['ch-marino'].hex);
+      const ag = evaluar(o7('camisa-blanca', null, 'z-americana', 'ch-gris', 'zap-derby-oscuro', 'calc-gris', 'cint-marron'), M10);
+      const ab = evaluar(o7('camisa-celeste', null, 'z-americana', 'ch-beige', 'zap-derby-cognac', 'calc-gris', 'cint-marron'), M10);
+      const amr = evaluar(o7('camisa-blanca', null, 'z-americana', 'ch-marino', 'zap-derby-oscuro', 'calc-negro', 'cint-marron'), M10);
+      ok('Americana con chino gris o beige: «Pega»; con chino marino, «No pega» (mismo color en otro tejido)', ag.veredicto === 'Pega' && ab.veredicto === 'Pega' && amr.veredicto === 'No pega' && amr.reglas.some(r => /mismo color/.test(r)), `gris ${ag.nota} · beige ${ab.nota} · marino ${amr.nota}`);
+      const g10 = generar(inv10, { tiempo: { ts: 12, tmax: 18, lluvia: 0 }, tipoDia: 'reunion', mes: 12 });
+      ok('La americana sale en combinaciones válidas de un día «Reunión» y nunca con chino marino', g10.some(x => x.o.exterior === 'z-americana') && !g10.some(x => x.o.exterior === 'z-americana' && x.o.pantalon === 'ch-marino'));
+      const lla = evaluar(o7('u-supima', null, 'z-americana', 'ch-gris', 'zap-blanca', 'calc-gris'), M10, { tiempo: { ts: 12, tmax: 18, lluvia: 80 }, mes: 12 });
+      ok('Lluvia: la americana resta', lla.notas.some(n => n.regla === 'lluvia' && n.ajuste < 0));
+      const tqa = toquesFinales(o7('camisa-blanca', null, 'z-americana', 'ch-gris', 'zap-derby-oscuro', 'calc-gris', 'cint-marron'), M10, { tiempo: { ts: 9, tmax: 19, lluvia: 0 } });
+      ok('Toques de la americana: solo el botón de arriba, quitársela al llegar y nada de «cazadora»', tqa.some(t => /botón de arriba de la americana/.test(t.t)) && tqa[0].g === 'trayecto' && /quítate primero la americana/.test(tqa[0].t) && !tqa.some(t => /cazadora/i.test(t.t)));
+
+      // Uniforme: chino beige con cualquier prenda negra arriba, nunca
+      const negras = inv10.filter(p => ['base', 'capa', 'exterior'].includes(p.hueco) && fam(p) === 'negro').map(p => p.id);
+      let colado = 0;
+      for (const ts of [3, 12, 17, 24]) for (const tipoDia of ['normal', 'casual', 'reunion'])
+        for (const x of generar(inv10, { tiempo: { ts, tmax: ts + 6, lluvia: 0 }, tipoDia, mes: 12 }, { quiero: { pantalon: 'ch-beige' } })) if ([x.o.base, x.o.capa, x.o.exterior].some(id => negras.includes(id))) colado++;
+      ok('Ninguna combinación válida lleva chino beige con algo negro arriba (aunque elijas el chino beige)', colado === 0 && negras.length >= 4, `${negras.join(', ')}${colado ? ` · ${colado} coladas` : ''}`);
+      const un1 = evaluar(o7('polo-negro', null, null, 'ch-beige', 'zap-derby-oscuro', 'calc-gris'), M10), un2 = evaluar(o7('u-supima', null, 'z-ante-negra', 'ch-beige', 'zap-blanca', 'calc-gris'), M10);
+      ok('Polo negro o cazadora negra con chino beige: «No pega» por el uniforme', [un1, un2].every(e => e.veredicto === 'No pega' && e.notas.some(n => n.regla === 'uniforme' && n.duro)), `${un1.nota} · ${un2.nota}`);
+      const qn = proponer(inv10, { tiempo: { ts: 17, tmax: 22, lluvia: 0 }, tipoDia: 'normal', mes: 12 }, 3, { base: 'cam-negra', pantalon: 'ch-beige' });
+      ok('Ni eligiéndolo tú: el uniforme es regla de combinar y no se salta', qn.lista.length === 0);
+
+      // Elegir igualmente lo que frena el tiempo o el tipo de día
+      const c8 = { tiempo: { ts: 8, tmax: 15, lluvia: 0 }, tipoDia: 'normal', mes: 12 };
+      const sinJersey = generar(inv10, c8, { quiero: { capa: null } });
+      const av = sinJersey.length ? encajaTiempo(sinJersey[0].o, M10, c8.tiempo, null, { capa: null }) : null;
+      ok('A 8 °C puedes quitar el jersey: sale sin capa y avisa del frío', sinJersey.length > 0 && sinJersey.every(x => !x.o.capa && x.o.exterior) && av && av.ok && av.avisos.some(a => /jersey/.test(a)), `${sinJersey.length} combinaciones`);
+      const sinNada = generar(inv10, c8, { quiero: { capa: null, exterior: null } });
+      ok('A 8 °C, sin jersey ni exterior si lo eliges tú', sinNada.length > 0 && sinNada.every(x => !x.o.capa && !x.o.exterior));
+      const cr = { tiempo: { ts: 14, tmax: 20, lluvia: 0 }, tipoDia: 'reunion', mes: 12 };
+      const conU740 = generar(inv10, cr, { quiero: { calzado: 'u740' } }), sinElegir = generar(inv10, cr).filter(x => x.o.calzado === 'u740');
+      ok('En «Reunión» puedes elegir zapatillas: no descarta, avisa y resta en Contexto', conU740.length > 0 && !sinElegir.length && conU740.every(x => !x.reglas.length && x.notas.some(n => n.forzada) && x.contexto <= 80), conU740.length ? `${conU740[0].nota} · contexto ${conU740[0].contexto}` : 'sin resultado');
+      const noDisp = inv10.map(p => p.id === 'jer-gris' ? Object.assign({}, p, { disponible: false }) : p);
+      const fj = generar(noDisp, c8, { quiero: { capa: 'jer-gris' } });
+      ok('Puedes elegir una prenda no disponible en una propuesta', fj.length > 0 && fj.every(x => x.o.capa === 'jer-gris'));
+
+      // Quitar capas: cinturón, jersey o prenda exterior
+      const sinCint = generar(inv10, { tiempo: { ts: 17, tmax: 22, lluvia: 0 }, tipoDia: 'normal', mes: 12 }, { quiero: { cinturon: null } });
+      ok('Sin cinturón si lo quitas: ninguna combinación lo lleva', sinCint.length > 0 && sinCint.every(x => !x.o.cinturon));
+      const top = sinCint[0], conCint = generar(inv10, { tiempo: { ts: 17, tmax: 22, lluvia: 0 }, tipoDia: 'normal', mes: 12 });
+      const r1 = cambioMinimo(sinCint, { cinturon: null }, conCint[0].o);
+      ok('Al quitar el cinturón, el resto del outfit no cambia', r1 && claveSinCalcetin(r1.o) === claveSinCalcetin(conCint[0].o), r1 ? claveOutfit(r1.o) : 'sin resultado');
+      const tqs = toquesFinales(top.o, M10, { tiempo: { ts: 17, tmax: 22, lluvia: 0 } }, { sinCinturon: true });
+      ok('Toques sin cinturón: no te piden ponértelo', tqs.some(t => /Sin cinturón, como has elegido/.test(t.t)) && !tqs.some(t => /lleva el cinturón|a juego con el cinturón|Cinturón (marrón|negro)/i.test(t.t)));
+      const c3 = { tiempo: { ts: 12, tmax: 18, lluvia: 0 }, tipoDia: 'normal', mes: 12 }, L3 = generar(inv10, c3), base3 = L3.find(x => x.o.capa && x.o.exterior);
+      const qx = cambioMinimo(generar(inv10, c3, { quiero: { exterior: null } }), { exterior: null }, base3.o);
+      ok('A 12 °C puedes quitar la prenda exterior y el resto se mantiene si combina', qx && !qx.o.exterior && qx.o.capa, qx ? claveOutfit(qx.o) : 'sin resultado');
+
+      // Migración a la V4.0
+      const v7 = { prendas: clonar(INVENTARIO_BASE).filter(p => p.id !== 'z-americana'), usos: [], favoritos: [], ajustes: clonar(AJUSTES_BASE), probador: clonar(OUTFITS_PROBADOS[1].o), datosV: 7 };
+      const m8 = corregirDatos(v7);
+      ok('Migración V3.9 → V4.0: entra la americana', m8.datosV === DATOS_V && m8.prendas.some(p => p.id === 'z-americana' && p.disponible && !p.archivada));
+    }
+
     // 2. Toques finales (V3.8)
     {
       const inv8 = clonar(INVENTARIO_BASE), M8 = mapa(inv8);
@@ -2327,7 +2435,7 @@ function asegurarPropuestas() {
   const cards = [], nuevasFijas = [];
   previas.forEach((f, i) => {
     if (!f || !Object.keys(f).length) return;
-    const c = mejorConFijas(r.lista, f, tarjetasPrevias[i] && tarjetasPrevias[i].o);
+    const c = mejorConFijas(UI.video ? r.lista : listaPara(normQ(q, f)), f, tarjetasPrevias[i] && tarjetasPrevias[i].o);
     if (c) { cards[i] = c; nuevasFijas[i] = f; }
   });
   const libres = elegirVariadas(r.lista, 3 - cards.filter(Boolean).length, [], cards.filter(Boolean), q);
@@ -2337,6 +2445,17 @@ function asegurarPropuestas() {
   UI.vistos = UI.cards.map(x => x.clave);
   return UI.cache;
 }
+/* Lo que has elegido en cada propuesta manda sobre el tiempo, el tipo de día y la disponibilidad (como «Quiero ponerme…»):
+   cada propuesta con piezas elegidas tiene su propia lista, generada con ellas forzadas. Se guardan en la caché del día. */
+function normQ() { const m = Object.assign({}, ...arguments), r = {}; for (const h of HUECOS) if (h.k in m && m[h.k] !== undefined) r[h.k] = m[h.k]; return r; }
+function listaPara(Q, invalidas) {
+  if (UI.video) return invalidas ? todasCombinaciones() : UI.cache.lista;
+  const k = (invalidas ? 'i' : 'v') + JSON.stringify(Q), L = UI.cache.listas || (UI.cache.listas = {});
+  if (!L[k]) L[k] = !invalidas && JSON.stringify(Q) === JSON.stringify(normQ(UI.cache.quiero)) ? UI.cache.lista : generar(S.prendas, UI.cache.ctx, { quiero: Q, incluirInvalidas: !!invalidas });
+  return L[k];
+}
+function forzadasDe(i) { return normQ(UI.video ? {} : UI.cache.quiero, (UI.fijas[claveFijas()] || [])[i] || {}); }
+function listaDe(i) { return listaPara(forzadasDe(i)); }
 function todasCombinaciones() {
   if (!UI.cache.todas) UI.cache.todas = UI.video ? proponerVideollamada(S.prendas, UI.cache.ctx, Infinity, true) : generar(S.prendas, UI.cache.ctx, { incluirInvalidas: true, quiero: UI.cache.quiero });
   return UI.cache.todas;
@@ -2489,25 +2608,29 @@ function tarjeta(c, i, Mp, ctx, usoHoy) {
   const fijas = (UI.fijas[claveFijas()] || [])[i] || {};
   const nFijas = Object.keys(fijas).length;
   const Q = (UI.cache && UI.cache.quiero) || {};
-  const piezas = huecos.filter(x => c.o[x.k]).map(x => {
+  const flecha = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>';
+  const piezas = huecos.map(x => {
+    // Capa quitada por ti: se queda a la vista para poder volver a ponerla
+    if (!c.o[x.k]) return x.opcional && !UI.video && fijas[x.k] === null ? `<li class="piece-li"><button class="piece fija quitada" type="button" data-act="pieza" data-i="${i}" data-h="${x.k}">${dotHTML(null)}<span class="pn">${esc(x.sin)}</span><span class="ps"><b class="tag-fija">Quitada</b>${flecha}</span></button></li>` : '';
     const p = Mp[c.o[x.k]], elegida = x.k in fijas || Q[x.k] === c.o[x.k];
-    return `<li><button class="piece${elegida ? ' fija' : ''}" type="button" data-act="pieza" data-i="${i}" data-h="${x.k}">${dotHTML(p)}<span class="pn">${esc(p.nombre)}</span><span class="ps">${elegida ? '<b class="tag-fija">Elegida</b>' : esc(x.label)}<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></span></button></li>`;
+    const quitar = x.opcional && !UI.video ? `<button class="piece-x" type="button" data-act="quitar" data-i="${i}" data-h="${x.k}" aria-label="Quitar ${esc(p.nombre)} de este outfit"><span aria-hidden="true">✕</span></button>` : '';
+    return `<li class="piece-li"><button class="piece${elegida ? ' fija' : ''}" type="button" data-act="pieza" data-i="${i}" data-h="${x.k}">${dotHTML(p)}<span class="pn">${esc(p.nombre)}</span><span class="ps">${elegida ? '<b class="tag-fija">Elegida</b>' : esc(x.label)}${flecha}</span></button>${quitar}</li>`;
   }).join('');
   // «Adaptar el resto»: solo si rehacer el outfit alrededor de lo elegido da otra combinación
-  const adaptado = nFijas ? adaptarAFijas(UI.cache.lista, fijas) : null;
+  const adaptado = nFijas ? adaptarAFijas(listaDe(i), fijas) : null;
   const puedeAdaptar = adaptado && adaptado.clave !== c.clave && adaptado.nota > c.nota;
   const marcadas = nFijas === 1 ? 'la pieza marcada' : `las ${nFijas} piezas marcadas`;
   const avisoFijas = nFijas ? `<div class="fijas-info"><span>${puedeAdaptar ? `El resto sigue como estaba. Puede encajar mejor con ${marcadas}.` : `El resto ya es lo mejor para ${marcadas}.`}</span><span class="fijas-btns">${puedeAdaptar ? `<button class="btn sm accent" type="button" data-act="adaptar" data-i="${i}">Adaptar el resto · ${adaptado.nota}</button>` : `<button class="btn sm" type="button" data-act="adaptar" data-i="${i}">Adaptar el resto ✓</button>`}<button class="linkbtn" type="button" data-act="soltar-todo" data-i="${i}">Soltar</button></span></div>` : '';
-  const frase = UI.video ? (c.notas[0] ? c.notas[0].texto + '.' : 'Limpio y correcto para cámara.') + (c.o.capa ? ' Cuello por fuera del jersey.' : '') : fraseEstilista(c.o, Mp, c, ctx);
+  const frase = UI.video ? (c.notas[0] ? c.notas[0].texto + '.' : 'Limpio y correcto para cámara.') + (c.o.capa ? ' Cuello por fuera del jersey.' : '') : fraseEstilista(c.o, Mp, c, ctx, { sinCinturon: true });
   const veredicto = c.veredicto || (c.nota >= CFG.veredicto.pega ? 'Pega' : c.nota >= CFG.veredicto.matices ? 'Pega con matices' : 'No pega');
   return `<article class="card prop">
     <div class="prop-top"><div>${figura(c.o, Mp)}</div>
       <div class="score"><span class="title">Propuesta ${i + 1}</span><div class="num">${c.nota}<small>/100</small></div>
         <div class="row"><span class="pill ${vClase(veredicto)}">${veredicto}</span>${c.ocasion && !UI.video ? `<span class="pill occ">${esc(c.ocasion)}</span>` : ''}</div>
         ${!UI.video && c.estilo != null ? `<div class="subnotas"><span>Estilo <b>${c.estilo}</b></span><span>Contexto <b>${c.contexto}</b></span></div>` : ''}</div></div>
-    <ul class="pieces">${piezas}</ul>${avisoFijas}${avisoQuieroTiempo(c, Mp, ctx, Q)}
+    <ul class="pieces">${piezas}</ul>${avisoFijas}${avisoElegidas(c, i, Mp, ctx)}
     <p class="frase">${esc(frase)}</p>
-    ${botonToques(toquesFinales(c.o, Mp, ctx, { video: UI.video }).length, `data-i="${i}"`)}
+    ${botonToques(toquesFinales(c.o, Mp, ctx, { video: UI.video, sinCinturon: true }).length, `data-i="${i}"`)}
     <div class="actions">${puesto ? `<button class="btn" type="button" data-act="deshacer-uso">Puesto ✓ · Deshacer</button>` : `<button class="btn primary" type="button" data-act="melopongo" data-i="${i}">Me lo pongo</button>`}
       <button class="btn" type="button" data-act="otra" data-i="${i}">Otra propuesta</button></div>
     ${UI.video ? '' : `<button class="linkbtn nomeconvence" type="button" data-act="nomeconvence" data-i="${i}">No me convence</button>`}
@@ -2518,8 +2641,8 @@ function botonToques(n, attrs) {
   if (!n) return '';
   return `<button class="toques-btn" type="button" data-act="toques" ${attrs}><span class="tq-ico" aria-hidden="true">✦</span><span>Toques finales</span><span class="tq-n">${n}</span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></button>`;
 }
-function hojaToques(o, Mp, ctx, titulo, video) {
-  const lista = toquesFinales(o, Mp, ctx, { video });
+function hojaToques(o, Mp, ctx, titulo, video, sinCinturon) {
+  const lista = toquesFinales(o, Mp, ctx, { video, sinCinturon });
   const nombres = HUECOS.filter(x => o[x.k] && Mp[o[x.k]] && (!video || x.k === 'base' || x.k === 'capa')).map(x => Mp[o[x.k]]);
   let h = `<div class="sheet-head"><div><div class="eyebrow">${esc(titulo)}</div><h2>Toques finales</h2></div><button class="btn sm ghost" type="button" data-act="cerrar">Cerrar</button></div>
   <div class="chips tq-piezas">${nombres.map(p => `<span class="chip static">${dotHTML(p)}<span>${esc(p.nombre)}</span></span>`).join('')}</div>`;
@@ -2530,10 +2653,17 @@ function hojaToques(o, Mp, ctx, titulo, video) {
   }
   return h + `<p class="small muted">Las marcadas como «Clave» son las que más se notan. Lo del reloj solo aplica si llevas.</p>`;
 }
-function avisoQuieroTiempo(c, Mp, ctx, Q) {
-  if (UI.video || !Object.keys(Q).length || !ctx || !ctx.tiempo) return '';
-  const e = encajaTiempo(c.o, Mp, ctx.tiempo, ctx.umbrales, Q);
-  return e.avisos && e.avisos.length ? `<p class="small muted aviso-quiero">Lo has elegido tú: ${esc(e.avisos[0].charAt(0).toLowerCase() + e.avisos[0].slice(1))}.</p>` : '';
+// Lo elegido por ti que el tiempo, el tipo de día o la disponibilidad habrían descartado: la tarjeta lo recuerda
+function avisoElegidas(c, i, Mp, ctx) {
+  if (UI.video || !ctx) return '';
+  const F = forzadasDe(i);
+  if (!Object.keys(F).length) return '';
+  const out = [];
+  if (ctx.tiempo) out.push(...(encajaTiempo(c.o, Mp, ctx.tiempo, ctx.umbrales, F).avisos || []));
+  for (const id of Object.values(F)) if (id && Mp[id] && !Mp[id].disponible) out.push(`${Mp[id].nombre} la tienes como no disponible`);
+  for (const n of c.notas || []) if (n.forzada) out.push(n.textoOriginal);
+  const m = [...new Set(out)].map(t => t.charAt(0).toLowerCase() + t.slice(1));
+  return m.length ? `<p class="small muted aviso-quiero">Lo has elegido tú: ${esc(m.join('; '))}.</p>` : '';
 }
 function favoritosHoy(fecha, Mp, cache) {
   if (!S.favoritos.length) return '';
@@ -2552,44 +2682,61 @@ function favoritosHoy(fecha, Mp, cache) {
       <button class="btn" type="button" data-act="fav-poner" data-id="${esc(f.id)}">Me lo pongo</button></div>`).join('')}</section>`;
 }
 function hojaPieza(i, h) {
-  const c = UI.cards[i], Mp = M(), id = c.o[h], p = Mp[id];
+  const c = UI.cards[i], Mp = M(), id = c.o[h] || null, p = id ? Mp[id] : null;
   const hueco = HUECOS.find(x => x.k === h);
   const fijas = Object.assign({}, fijasDe(i)); delete fijas[h];
   const elegida = h in fijasDe(i);
-  const alts = alternativasHueco(UI.cache.lista, h, fijas, c.o);
-  // Opciones descartadas: no hay ninguna combinación con ellas (y con lo que has elegido) que cumpla las reglas, el tiempo y el tipo de día
+  const Q = UI.video ? {} : (UI.cache.quiero || {}), Fsin = normQ(Q, fijas);
+  const alts = alternativasHueco(listaPara(Fsin), h, fijas, c.o);
+  // Lo que no sale entre las alternativas: si con ella elegida hay outfit que combine, solo la frena el tiempo, el tipo de día
+  // o la disponibilidad → «Con restricción», y se puede elegir igualmente. Si no, rompe una regla de combinar → «Descartadas».
   const validas = new Set(alts.map(a => a.id));
-  const candidatas = [...(hueco.opcional ? [null] : []), ...S.prendas.filter(x => x.hueco === h && x.disponible && !x.archivada && (!UI.video || x.formalidad >= CFG.videollamadaF)).map(x => x.id)];
-  const descartadas = candidatas.filter(x => !validas.has(x)).map(x => {
-    const d = motivoDescarte(todasCombinaciones(), h, x, fijas);
-    let motivo = d ? d.motivo : null;
-    if (!motivo) {
-      const o = Object.assign({}, c.o, { [h]: x }), t = encajaTiempo(o, Mp, UI.cache.ctx.tiempo, UI.cache.ctx.umbrales);
-      motivo = !t.ok ? t.motivos[0] : `No encaja con un día «${CFG.tipoDia[UI.tipoDia].nombre}»`;
-    }
-    return { id: x, motivo };
-  });
+  const candidatas = [...(hueco.opcional ? [null] : []), ...S.prendas.filter(x => x.hueco === h && !x.archivada && (!UI.video || (x.disponible && x.formalidad >= CFG.videollamadaF))).map(x => x.id)];
+  const restringidas = [], descartadas = [];
+  for (const x of candidatas.filter(x => !validas.has(x))) {
+    const f = Object.assign({}, fijas, { [h]: x });
+    const r = UI.video ? null : cambioMinimo(listaPara(normQ(Q, f)), f, c.o);
+    if (r) { restringidas.push({ id: x, r, motivo: motivoRestriccion(r, h, x, Fsin, Mp) }); continue; }
+    const d = motivoDescarte(listaPara(normQ(Q, f), true), h, x, fijas);
+    descartadas.push({ id: x, motivo: d ? d.motivo : 'No combina con lo que has elegido' });
+  }
+  restringidas.sort((a, b) => b.r.nota - a.r.nota);
   const V = CFG.veredicto;
   const altsBuenas = alts.filter(a => a.r.nota >= V.pega), altsMatices = alts.filter(a => a.r.nota >= V.matices && a.r.nota < V.pega), altsFlojas = alts.filter(a => a.r.nota < V.matices);
   const motivoDe = a => (a.r.notas.find(n => n.ajuste < 0 && n.regla !== 'tope') || {}).texto || 'Queda flojo con el resto';
-  const filaFloja = (a, cls) => { const q = a.id ? Mp[a.id] : null, actual = a.id === (id || null);
-    return `<button class="alt ${cls}${actual ? ' cur' : ''}" type="button" data-act="cambiar" data-i="${i}" data-h="${h}" data-id="${a.id || ''}">${dotHTML(q)}<span class="alt-txt"><span>${esc(q ? q.nombre : hueco.sin)}${actual ? ' <span class="muted small">· actual</span>' : ''}</span><span class="small alt-sub motivo">${esc(motivoDe(a))}</span></span><span class="pill ${vClase(a.r.veredicto)}">${a.r.nota}</span></button>`; };
+  const filaFloja = (a, cls, motivo) => { const q = a.id ? Mp[a.id] : null, actual = a.id === id;
+    return `<button class="alt ${cls}${actual ? ' cur' : ''}" type="button" data-act="cambiar" data-i="${i}" data-h="${h}" data-id="${a.id || ''}">${dotHTML(q)}<span class="alt-txt"><span>${esc(q ? q.nombre : hueco.sin)}${actual ? ' <span class="muted small">· actual</span>' : ''}</span><span class="small alt-sub motivo">${esc(motivo || motivoDe(a))}</span></span><span class="pill ${vClase(a.r.veredicto)}">${a.r.nota}</span></button>`; };
   const subt = 'nota del outfit si cambias solo esta pieza';
-  return `<div class="sheet-head"><div><div class="eyebrow">${esc(hueco.label)}${elegida ? ' · elegida por ti' : ''}</div><h2>${esc(p.nombre)}</h2></div><button class="btn sm ghost" type="button" data-act="cerrar">Cerrar</button></div>
-    <div class="card"><div class="switch-row"><div><b>Disponible</b><div class="small muted">Desmárcala si está para lavar. Las propuestas se recalculan al momento.</div></div>
+  const prev = (UI.quitadas || {})[`${claveFijas()}|${i}|${h}`];
+  const cabecera = p
+    ? `<div class="card"><div class="switch-row"><div><b>Disponible</b><div class="small muted">Desmárcala si está para lavar. Las propuestas se recalculan al momento.</div></div>
       <label class="switch"><input type="checkbox" data-chg="disp-hoy" data-id="${esc(id)}" ${p.disponible ? 'checked' : ''} aria-label="Disponible"><span class="track"></span></label></div>
-      ${elegida ? `<div class="switch-row"><div class="small muted">La has elegido tú. Con «Adaptar el resto» rehago lo demás a su alrededor.</div><button class="btn sm" type="button" data-act="soltar" data-i="${i}" data-h="${h}">Soltar</button></div>` : `<div class="switch-row"><div class="small muted">Me la quedo pase lo que pase.</div><button class="btn sm" type="button" data-act="cambiar" data-i="${i}" data-h="${h}" data-id="${esc(id || '')}">Elegir</button></div>`}</div>
+      ${elegida ? `<div class="switch-row"><div class="small muted">La has elegido tú. Con «Adaptar el resto» rehago lo demás a su alrededor.</div><button class="btn sm" type="button" data-act="soltar" data-i="${i}" data-h="${h}">Soltar</button></div>` : `<div class="switch-row"><div class="small muted">Me la quedo pase lo que pase.</div><button class="btn sm" type="button" data-act="cambiar" data-i="${i}" data-h="${h}" data-id="${esc(id)}">Elegir</button></div>`}
+      ${hueco.opcional && !UI.video ? `<div class="switch-row"><div class="small muted">Fuera de este outfit; el resto se ajusta.</div><button class="btn sm" type="button" data-act="quitar" data-i="${i}" data-h="${h}">Quitar</button></div>` : ''}</div>`
+    : `<div class="card">${elegida ? `<div class="switch-row"><div class="small muted">La has quitado tú. Puedes volver a ponerla o elegir otra abajo.</div><span class="fijas-btns">${prev && Mp[prev] && !Mp[prev].archivada ? `<button class="btn sm accent" type="button" data-act="cambiar" data-i="${i}" data-h="${h}" data-id="${esc(prev)}">Volver a ponerla</button>` : ''}<button class="btn sm" type="button" data-act="soltar" data-i="${i}" data-h="${h}">Que decida la app</button></span></div>` : `<div class="small muted">Ahora no lleva. Elige una abajo si la quieres.</div>`}</div>`;
+  return `<div class="sheet-head"><div><div class="eyebrow">${esc(hueco.label)}${elegida ? (p ? ' · elegida por ti' : ' · quitada por ti') : ''}</div><h2>${esc(p ? p.nombre : hueco.sin)}</h2></div><button class="btn sm ghost" type="button" data-act="cerrar">Cerrar</button></div>
+    ${cabecera}
     <h3>Cambiar por… <span class="muted small">(${subt})</span></h3>
     <div class="stack">${altsBuenas.length ? altsBuenas.map(a => {
-      const q = a.id ? Mp[a.id] : null, actual = a.id === (id || null);
+      const q = a.id ? Mp[a.id] : null, actual = a.id === id;
       const tambien = a.cambia.length ? `<span class="small muted alt-sub">Para cumplir las reglas, también cambia: ${esc(a.cambia.map(k => a.r.o[k] ? Mp[a.r.o[k]].nombre : HUECOS.find(x => x.k === k).sin).join(' · '))}</span>` : '';
       return `<button class="alt${actual ? ' cur' : ''}" type="button" data-act="cambiar" data-i="${i}" data-h="${h}" data-id="${a.id || ''}">${dotHTML(q)}<span class="alt-txt"><span>${esc(q ? q.nombre : hueco.sin)}${actual ? ' <span class="muted small">· actual</span>' : ''}</span>${tambien}</span><span class="pill ${vClase(a.r.veredicto)}">${a.r.nota}</span></button>`;
     }).join('') : '<p class="muted">Ninguna alternativa llega a «Pega» con el tiempo, el tipo de día y lo que has elegido.</p>'}</div>
     ${altsMatices.length ? `<h3>Con matices <span class="muted small">(valen, pero con un pero)</span></h3><div class="stack">${altsMatices.map(a => filaFloja(a, 'matiz')).join('')}</div>` : ''}
     ${altsFlojas.length ? `<h3>No recomendables <span class="muted small">(cumplen las reglas, pero el outfit queda flojo)</span></h3><div class="stack">${altsFlojas.map(a => filaFloja(a, 'meh')).join('')}</div>` : ''}
-    ${descartadas.length ? `<h3>Descartadas <span class="muted small">(rompen una regla obligatoria, el tiempo o el tipo de día)</span></h3>
+    ${restringidas.length ? `<h3>Con restricción <span class="muted small">(el tiempo, el día o la disponibilidad la frenan; puedes elegirla igualmente)</span></h3><div class="stack">${restringidas.map(a => filaFloja(a, 'restr', a.motivo)).join('')}</div>` : ''}
+    ${descartadas.length ? `<h3>Descartadas <span class="muted small">(no combinan: rompen una regla obligatoria)</span></h3>
     <div class="stack">${descartadas.map(d => { const q = d.id ? Mp[d.id] : null;
       return `<button class="alt off" type="button" data-act="descartada" data-motivo="${esc(d.motivo)}">${dotHTML(q)}<span class="alt-txt"><span>${esc(q ? q.nombre : hueco.sin)}</span><span class="small alt-sub">${esc(d.motivo)}</span></span><span class="pill bad">✕</span></button>`; }).join('')}</div>` : ''}`;
+}
+// Por qué una opción que combina no salía: tiempo, tipo de día, disponibilidad o «Quiero ponerme…»
+function motivoRestriccion(r, h, x, Fsin, Mp) {
+  const q = x ? Mp[x] : null, ctx = UI.cache.ctx, out = [];
+  if (h in Fsin && Fsin[h] !== x) out.push(`En «Quiero ponerme…» elegiste ${Mp[Fsin[h]] ? Mp[Fsin[h]].nombre.toLowerCase() : 'otra'}; cambia solo en esta propuesta`);
+  if (q && !q.disponible) out.push('La tienes como no disponible');
+  if (ctx && ctx.tiempo) { const F2 = Object.assign({}, Fsin); delete F2[h]; const e = encajaTiempo(r.o, Mp, ctx.tiempo, ctx.umbrales, F2); if (!e.ok) out.push(e.motivos[0]); }
+  const d = r.notas.find(n => n.forzada); if (d) out.push(d.textoOriginal);
+  return out.slice(0, 2).join(' · ') || 'Con el resto de lo que has elegido no salía';
 }
 
 /* ---------- PROBADOR ---------- */
@@ -2873,14 +3020,15 @@ const ACT = {
   cambiar(el) {
     // La pieza tocada pasa a ser «elegida». Solo cambia ella (y el calcetín); el resto, únicamente si lo exigen las reglas o el tiempo.
     // Para rehacer todo alrededor de lo elegido está «Adaptar el resto».
+    // Lo que eliges manda sobre el tiempo, el tipo de día y la disponibilidad (la tarjeta te avisa); las reglas de combinar, no.
     const i = +el.dataset.i, h = el.dataset.h, id = el.dataset.id || null, c = UI.cards[i];
-    const fijas = fijasDe(i); fijas[h] = id;
-    const r = cambioMinimo(UI.cache.lista, fijas, c.o);
-    if (!r) { delete fijas[h]; toast('Esa pieza no encaja con el tiempo o el tipo de día'); return; }
+    const fijas = fijasDe(i), antes = h in fijas ? fijas[h] : undefined; fijas[h] = id;
+    const r = cambioMinimo(listaDe(i), fijas, c.o);
+    if (!r) { if (antes === undefined) delete fijas[h]; else fijas[h] = antes; toast('Con esa pieza no hay ningún outfit que combine con lo que has elegido'); return; }
     const cambiadas = HUECOS.filter(x => x.k !== h && x.k !== 'calcetin' && x.k !== 'cinturon' && (r.o[x.k] || null) !== (c.o[x.k] || null)).length;
     UI.cards[i] = r; UI.vistos.push(r.clave);
     cerrarHoja(); render();
-    const ad = adaptarAFijas(UI.cache.lista, fijas), mejora = ad && ad.nota > r.nota ? ` · con «Adaptar el resto» sube a ${ad.nota}` : '';
+    const ad = adaptarAFijas(listaDe(i), fijas), mejora = ad && ad.nota > r.nota ? ` · con «Adaptar el resto» sube a ${ad.nota}` : '';
     if (cambiadas) toast(`${cambiadas === 1 ? 'Cambiada 1 pieza más' : `Cambiadas ${cambiadas} piezas más`} para cumplir las reglas${mejora}`);
     else if (mejora) toast(`Solo cambia esa pieza${mejora}`);
   },
@@ -2888,7 +3036,7 @@ const ACT = {
   adaptar(el) {
     // Rehace el outfit entero alrededor de las piezas elegidas; las demás pasan a ser sugerencias de la app
     const i = +el.dataset.i, antes = UI.cards[i], fijas = fijasDe(i);
-    const r = adaptarAFijas(UI.cache.lista, fijas);
+    const r = adaptarAFijas(listaDe(i), fijas);
     if (!r || r.clave === antes.clave || r.nota <= antes.nota) {
       // Ya es lo mejor: explica qué limita la nota (lo que más resta)
       const malas = (antes.notas || []).filter(n => n.ajuste < 0 && n.regla !== 'tope').sort((a, b) => a.ajuste - b.ajuste).slice(0, 2).map(n => n.texto.toLowerCase());
@@ -2900,7 +3048,27 @@ const ACT = {
     UI.cards[i] = r; UI.vistos.push(r.clave); render();
     toast(`Outfit adaptado a tu elección: ${n === 1 ? 'cambia 1 pieza' : `cambian ${n} piezas`}`, 'Deshacer', () => { UI.cards[i] = antes; render(); });
   },
-  soltar(el) { const i = +el.dataset.i; delete fijasDe(i)[el.dataset.h]; cerrarHoja(); render(); },
+  soltar(el) {
+    // La app vuelve a decidir ese hueco: si lo de ahora solo valía por tu elección (tiempo, día, capa quitada), lo ajusta lo mínimo
+    const i = +el.dataset.i, fijas = fijasDe(i); delete fijas[el.dataset.h];
+    const r = cambioMinimo(listaDe(i), fijas, UI.cards[i].o);
+    if (r) { UI.cards[i] = r; UI.vistos.push(r.clave); }
+    cerrarHoja(); render();
+  },
+  quitar(el) {
+    // Quita una capa (jersey o sudadera, prenda exterior o cinturón) de este outfit: queda «Quitada» y el resto se ajusta
+    const i = +el.dataset.i, h = el.dataset.h, c = UI.cards[i], Mp = M(), prev = c.o[h];
+    if (!prev) return;
+    const fijas = fijasDe(i), antes = h in fijas ? fijas[h] : undefined; fijas[h] = null;
+    const r = cambioMinimo(listaDe(i), fijas, c.o);
+    if (!r) { if (antes === undefined) delete fijas[h]; else fijas[h] = antes; toast(`Sin ${Mp[prev].nombre.toLowerCase()} no hay ningún outfit que combine con lo que has elegido`); return; }
+    (UI.quitadas = UI.quitadas || {})[`${claveFijas()}|${i}|${h}`] = prev;
+    const cambiadas = HUECOS.filter(x => x.k !== h && x.k !== 'calcetin' && x.k !== 'cinturon' && (r.o[x.k] || null) !== (c.o[x.k] || null)).length;
+    UI.cards[i] = r; UI.vistos.push(r.clave); cerrarHoja(); render();
+    toast(`${Mp[prev].nombre} fuera${cambiadas ? ` · ${cambiadas === 1 ? 'cambia 1 pieza más' : `cambian ${cambiadas} piezas más`} para que combine` : ''}`, 'Deshacer', () => {
+      const f = fijasDe(i); if (antes === undefined) delete f[h]; else f[h] = antes; UI.cards[i] = c; render();
+    });
+  },
   quiero() { abrirHoja(hojaQuiero()); },
   'quiero-t'(el) {
     const fecha = fechaVista(), q = S.quiero[fecha] = Object.assign({}, S.quiero[fecha] || {}), h = el.dataset.h, id = el.dataset.id;
@@ -2916,7 +3084,7 @@ const ACT = {
     const Mp = M();
     if (el.dataset.probador) return abrirHoja(hojaToques(S.probador, Mp, { tiempo: tiempoPara(hoyISO()), umbrales: S.ajustes.umbrales }, 'Probador', false));
     const i = +el.dataset.i, c = UI.cards[i];
-    abrirHoja(hojaToques(c.o, Mp, ctxPara(fechaVista(), UI.tipoDia), `Propuesta ${i + 1}`, UI.video));
+    abrirHoja(hojaToques(c.o, Mp, ctxPara(fechaVista(), UI.tipoDia), `Propuesta ${i + 1}`, UI.video, true));
   },
   melopongo(el) { const c = UI.cards[+el.dataset.i]; registrarUso(c.o, UI.video ? 'videollamada' : UI.tipoDia); },
   'deshacer-uso'() { const f = fechaVista(); S.usos = S.usos.filter(u => u.fecha !== f); guardar(); render(); },
@@ -2936,7 +3104,7 @@ const ACT = {
     const otras = UI.cards.filter((_, j) => j !== i);
     // Si has elegido piezas en esta propuesta, la siguiente las mantiene
     const f = (UI.fijas[claveFijas()] || [])[i] || {};
-    const lista = UI.cache.lista.filter(x => cumpleFijas(x.o, f));
+    const lista = listaDe(i).filter(x => cumpleFijas(x.o, f));
     let r = elegirVariadas(lista, 1, UI.vistos, otras)[0];
     if (!r) { UI.vistos = UI.cards.map(x => x.clave); r = elegirVariadas(lista, 1, UI.vistos, otras)[0]; if (r) toast('Vuelvo a empezar la lista'); }
     if (!r) { toast('No hay más propuestas distintas con este tiempo'); return; }
